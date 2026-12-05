@@ -36,27 +36,11 @@ export type TriageDecisionResult = {
   return_review_run?: number | null;
 };
 
-export type TriageTimelineEvent = {
-  id: string;
-  event_type: string;
-  user_id?: string | null;
-  activity_run_id?: string | null;
-  occurred_at: string;
-  context_data?: Record<string, unknown> | null;
-};
-
-export type TriageTimeline = {
-  process_id: string;
-  code: string;
-  events: TriageTimelineEvent[];
-};
-
 export type TriageSnapshot = {
   process: ProcessInstance;
   form: SubmissionForm;
   historicalReviews: Record<string, DynamicFormReview>;
   preEvaluation: SubmissionPreEvaluation | null;
-  timeline: TriageTimeline;
   correctedFieldKeys: string[];
 };
 
@@ -127,7 +111,8 @@ export type TriageMessageProps = {
 };
 
 export type TriageTimelineViewProps = {
-  timeline: TriageTimeline;
+  processId: string;
+  processCode: string;
   onClose: () => void;
   closeLabel: string;
 };

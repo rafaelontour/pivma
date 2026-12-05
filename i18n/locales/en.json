@@ -285,6 +285,96 @@
       "OPEN": "In progress"
     }
   },
+  "processTracking": {
+    "loading": "Loading process tracking…",
+    "index": {
+      "title": "Available processes",
+      "loading": "Loading processes…",
+      "loadError": "Could not load the processes.",
+      "pageError": "Could not load more processes. Try again.",
+      "refresh": "Refresh list",
+      "empty": "No processes are available for tracking.",
+      "count_one": "{{count}} process",
+      "count_other": "{{count}} processes",
+      "startedAt": "Started on {{date}}",
+      "open": "View tracking",
+      "loadMore": "Load more ({{current}} of {{total}})"
+    },
+    "open": "View tracking",
+    "back": "Back to list",
+    "overview": "A simple view of the current moment, upcoming work, and process history.",
+    "openAction": "Open task",
+    "responsible": "Responsible: {{role}}",
+    "roleNotIdentified": "Responsible party not identified yet",
+    "yourTurn": {
+      "eyebrow": "Your turn",
+      "activityBadge": "Your action",
+      "actionTitle": "An activity is waiting for you",
+      "actionDescription": "Complete the activity below to help the process move forward.",
+      "clearTitle": "Nothing pending with you right now",
+      "clearDescription": "You will be notified when there is an activity for your profile.",
+      "waitingFor": "The process is waiting for {{role}} to complete: {{activity}}."
+    },
+    "progress": {
+      "title": "🧭 Process timeline",
+      "activityProgress": "Completed activities",
+      "kicker": "Overview",
+      "description": "Phases change status as their activities are completed.",
+      "empty": "The phases for this process are not available yet.",
+      "phase": "Phase {{number}}",
+      "count": "{{completed}} of {{total}} completed",
+      "assignmentPending": "Assignment pending",
+      "completedOn": "Completed on",
+      "completionDateUnavailableAccessible": "date not provided yet",
+      "editActivity": "Edit {{activity}}",
+      "current": "Current phase",
+      "expand": "Show activities",
+      "collapse": "Hide activities",
+      "noActivities": "No activities are registered for this phase.",
+      "statuses": { "completed": "✅ Completed", "current": "🔵 In progress", "waiting": "⏳ Waiting", "NOT_STARTED": "Not started", "IN_PROGRESS": "In progress", "COMPLETED": "Completed", "CANCELLED": "Cancelled" }
+    },
+    "activityStatuses": { "BLOCKED": "Waiting to be unlocked", "IN_PROGRESS": "In progress", "COMPLETED": "Completed", "CANCELLED": "Cancelled" },
+      "phases": { "1": "Submission and triage", "2": "Governance composition", "3": "Validation execution" },
+      "activities": { "proposal_submission": "Proposal submission", "submission_return_review": "Correction review", "triage_evaluation": "BraCVAM screening", "assign_group_manager": "Assign management group members", "assign_sponsor": "Assign sponsor", "assign_sample_selection_group": "Assign sample selection group", "assign_lead_laboratory": "Assign lead laboratory", "assign_participating_laboratory": "Assign participating laboratories", "assign_statistician": "Assign statistician", "assign_collaborator": "Assign collaborators", "assign_adhoc_evaluator": "Assign technical specialists", "sample_definition": "Sample definition and preparation", "statistical_plan": "Statistical plan", "sample_receipt_confirmation": "Confirm sample receipt", "sample_receipt_resolution": "Review sample receipt nonconformity", "structure_approval": "Study structure approval" },
+    "conditional": "May occur",
+    "modal": { "description": "This activity is available to your session. Open its workspace to continue.", "workspaceNotice": "The workspace keeps the fields, validation, and permissions specific to this activity.", "openWorkspace": "Continue activity", "workspaceUnavailable": "The workspace for this activity is not connected yet.", "discardTitle": "Close this activity?", "discardDescription": "Any changes that have not been saved will be lost.", "keepEditing": "Keep working", "discardChanges": "Close activity" },
+    "activityForm": { "eyebrow": "Activity form", "description": "Complete and submit this activity's fields. The API validates the values and records the completion.", "loading": "Loading activity form…", "loadError": "The form for this activity could not be loaded.", "connectionError": "Could not connect to the activity form.", "saveError": "The activity draft could not be saved.", "submitError": "The activity form could not be submitted.", "saved": "Draft saved.", "submitted": "Activity submitted for review.", "alreadySubmitted": "This activity has already been submitted.", "empty": "There are no fields available in this form.", "save": "Save draft", "saving": "Saving…", "submit": "Submit activity", "submitting": "Submitting…" },
+    "history": { "title": "Process history", "open": "View history", "description": "Milestones recorded by the platform.", "eventsTitle": "Process events", "empty": "No milestones have been recorded for this process yet." },
+    "assignmentHistory": {
+      "title": "Recorded assignments",
+      "description": "People and roles returned by the process participant history.",
+      "loading": "Loading assignment history…",
+      "unavailable": "Assignment details are not available for this session.",
+      "assignedAt": "Assigned on {{date}}",
+      "revokedAt": "Assignment ended on {{date}}"
+    },
+    "journey": {
+      "label": "Process steps in sequence",
+      "scrollHint": "Use the arrows to move through the steps",
+      "previous": "View previous steps",
+      "next": "View next steps",
+      "emptyTitle": "There are no steps to show yet",
+      "assignedTo": "Assigned to: {{people}}",
+      "openDetails": "View details for {{title}}",
+      "statusLabel": "Status",
+      "ownerLabel": "Responsible",
+      "dueDate": "Due date",
+      "recordedMilestone": "Recorded milestone",
+      "recordedByPlatform": "pi*VMA platform",
+      "recordedAt": "Recorded at",
+      "statuses": { "completed": "Completed", "current": "📍 Current step", "waiting": "⏳ Upcoming" }
+    },
+    "remaining": {
+      "title": "What is needed to move forward",
+      "description": "The main activities still in progress at this stage.",
+      "empty": "There are no pending activities right now.",
+      "more": "And {{count}} more pending activity(ies)."
+    },
+    "errors": {
+      "load": "Could not load tracking for this process.",
+      "connection": "Could not connect to the tracking service."
+    }
+  },
   "sponsorTracking": {
     "loading": "Loading sponsored projects…",
     "loadingDetail": "Loading project tracking…",
@@ -416,7 +506,7 @@
     "groupMembers": "Management group members",
     "laterAssignments": { "title": "Additional assignments", "description": "Steps appear according to tasks and permissions published by the API." },
     "submission": { "nextStep": "Screening has unlocked tasks to compose the process team.", "teamProgress": "You can view this process team composition.", "beingDefined": "The BraCVAM team is defining this process's groups. The composition will appear here when it is ready." },
-    "timeline": { "title": "Process composition steps", "openStage": "Open {{stage}}. Status: {{status}}", "done": "Completed", "toDefine": "To be defined", "pendingInvites": "Awaiting acceptance", "current": "Pending", "waiting": "Pending", "cancelled": "Cancelled" },
+    "timeline": { "title": "Process composition steps", "openStage": "Open {{stage}}. Status: {{status}}", "done": "Completed", "toDefine": "To be defined", "assignmentPending": "Assignment pending", "pendingInvites": "Awaiting acceptance", "current": "Pending", "waiting": "Pending", "cancelled": "Cancelled" },
     "operationalTasks": { "title": "Operational activities", "description": "Follow current phase tasks here; task controls remain in their corresponding workspace.", "sampleDefinition": "Sample definition and preparation", "sampleDefinitionDescription": "Define the study samples and organize their preparation.", "statisticalPlan": "Statistical plan", "statisticalPlanDescription": "Assign the person responsible for preparing the statistical plan.", "openSamples": "Open sample workspace" },
     "profile": { "role": "Role in process", "assignedAt": "Joined process" },
     "delivery": { "pending": "Delivery pending", "sent": "Email sent", "failed": "Delivery failed", "cancelled": "Delivery cancelled" },
@@ -438,6 +528,7 @@
       "singleSponsor": "A sponsor is already assigned. To replace them, revoke the current assignment before adding another.",
       "addMembersBeforeComplete": "Add everyone to the management group. Complete this step when the group is ready and all invites have been accepted.",
       "completeWhenReady": "You can add more members before completing this step.",
+      "completeAfterAssignment": "Complete after assigning at least one person and resolving pending invitations.",
       "acceptedRefresh": "The invite was accepted. Refresh the composition to view the active assignment.",
       "unassigned": "There is no active person or pending invite for this role yet."
     },
@@ -458,6 +549,33 @@
       "emptyGroupDescription": "Members will appear here when your account belongs to a process management group."
     },
     "processDetail": { "status": "Process status", "currentActivity": "Current activity", "noCurrentActivity": "No current activity has been published" }
+  },
+  "processTimeline": {
+    "title": "Process timeline",
+    "subtitle": "Follow the events recorded for this process.",
+    "subtitleWithCode": "Events recorded for {{code}}.",
+    "description": "Available events depend on the permissions and records published by the API.",
+    "listLabel": "Process history, newest to oldest",
+    "loading": "Loading the timeline…",
+    "loadingMore": "Loading more events…",
+    "empty": "There are no events available for this process yet.",
+    "accessLost": "Your access to this process was removed or has expired.",
+    "initialError": "The timeline could not be loaded.",
+    "pageError": "More events could not be loaded.",
+    "retryPage": "Try again",
+    "unknownEvent": "Recorded event",
+    "unknownDate": "Date unavailable",
+    "details": {
+      "activity": "Activity",
+      "round": "Round",
+      "source": "Source",
+      "choice": "Choice",
+      "outcome": "Outcome"
+    },
+    "refresh": "Refresh",
+    "loadMore": "Load more ({{current}} of {{total}})",
+    "count_one": "{{count}} event",
+    "count_other": "{{count}} events"
   },
   "processes": {
     "columns": {
@@ -574,7 +692,8 @@
     "timelineRound": "Round {{number}}",
     "timelineSources": {
       "TRIAGE": "BraCVAM screening",
-      "AI_PRE_EVALUATION": "Automated pre-evaluation"
+      "AI_PRE_EVALUATION": "Automated pre-evaluation",
+      "process_creation": "Process creation"
     },
     "timelineActivities": {
       "proposal_submission": "Proposal submission",
@@ -1250,6 +1369,8 @@
   },
   "alerts": {
     "trigger": "Alerts, {{count}} unread",
+    "triggerWithPending": "Alerts, {{count}} unread and {{pending}} activities waiting for you",
+    "pendingTitle": "Activities waiting for you ({{count}})",
     "title": "Alerts",
     "readAll": "Mark all as read",
     "readAllSuccess": "{{count}} alerts marked as read.",
@@ -1352,6 +1473,7 @@
       "sponsorTracking": "Tracking",
       "processes": "Processes",
       "composition": "Assignments",
+      "processTracking": "Tracking",
       "group": "Group",
       "triage": "Screening",
       "settings": "Settings",
@@ -1373,6 +1495,7 @@
       "collectionTemplates": { "eyebrow": "BraCVAM configuration", "title": "Collection templates", "description": "Configure the structure of collection files used in processes." },
       "processes": { "eyebrow": "Tracking", "title": "Processes", "description": "Track submissions by their current workflow status. The system moves them automatically." },
       "process-composition": { "eyebrow": "Process team", "title": "Assignments", "description": "Assign process participants and follow the tasks for each step." },
+      "process-tracking-list": { "eyebrow": "BraCVAM", "title": "Tracking", "description": "View available processes, follow their phases, and open your next activities." },
       "group": { "eyebrow": "Management group", "title": "Tracking", "description": "See who belongs to the management group for each process associated with your account." },
       "processSamples": { "eyebrow": "Process stages", "title": "Samples and receipt", "description": "Manage sample definition, approval, and receipt according to activities unlocked by the API." },
       "sampleReceipt": { "eyebrow": "Process stages", "title": "Sample receipt", "description": "Check vials, record receipt, and handle laboratory nonconformities." },

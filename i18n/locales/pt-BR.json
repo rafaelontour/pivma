@@ -285,6 +285,96 @@
       "OPEN": "Em andamento"
     }
   },
+  "processTracking": {
+    "loading": "Carregando acompanhamento do processo…",
+    "index": {
+      "title": "Processos disponíveis",
+      "loading": "Carregando processos…",
+      "loadError": "Não foi possível carregar os processos.",
+      "pageError": "Não foi possível carregar mais processos. Tente novamente.",
+      "refresh": "Atualizar lista",
+      "empty": "Nenhum processo disponível para acompanhamento.",
+      "count_one": "{{count}} processo",
+      "count_other": "{{count}} processos",
+      "startedAt": "Iniciado em {{date}}",
+      "open": "Ver acompanhamento",
+      "loadMore": "Carregar mais ({{current}} de {{total}})"
+    },
+    "open": "Ver acompanhamento",
+    "back": "Voltar à lista",
+    "overview": "Uma visão simples do momento atual, das próximas pendências e do histórico do processo.",
+    "openAction": "Abrir tarefa",
+    "responsible": "Responsável: {{role}}",
+    "roleNotIdentified": "Responsável ainda não identificado",
+    "yourTurn": {
+      "eyebrow": "Sua vez",
+      "activityBadge": "Sua ação",
+      "actionTitle": "Há uma atividade esperando por você",
+      "actionDescription": "Conclua a atividade abaixo para ajudar o processo a avançar.",
+      "clearTitle": "Nada pendente com você agora",
+      "clearDescription": "Você receberá um aviso quando houver uma atividade para o seu perfil.",
+      "waitingFor": "O processo está aguardando {{role}} concluir: {{activity}}."
+    },
+    "progress": {
+      "title": "🧭 Linha do tempo do processo",
+      "activityProgress": "Atividades concluídas",
+      "kicker": "Visão geral",
+      "description": "As fases mudam de estado conforme as atividades são concluídas.",
+      "empty": "As fases deste processo ainda não estão disponíveis.",
+      "phase": "Fase {{number}}",
+      "count": "{{completed}} de {{total}} concluídas",
+      "assignmentPending": "Designação pendente",
+      "completedOn": "Concluído em",
+      "completionDateUnavailableAccessible": "data ainda não informada",
+      "editActivity": "Editar {{activity}}",
+      "current": "Fase atual",
+      "expand": "Ver atividades",
+      "collapse": "Ocultar atividades",
+      "noActivities": "Nenhuma atividade está registrada nesta fase.",
+      "statuses": { "completed": "✅ Concluída", "current": "🔵 Em andamento", "waiting": "⏳ Aguardando", "NOT_STARTED": "Ainda não iniciada", "IN_PROGRESS": "Em andamento", "COMPLETED": "Concluída", "CANCELLED": "Cancelada" }
+    },
+    "activityStatuses": { "BLOCKED": "Aguardando liberação", "IN_PROGRESS": "Em andamento", "COMPLETED": "Concluída", "CANCELLED": "Cancelada" },
+      "phases": { "1": "Submissão e triagem", "2": "Composição da governança", "3": "Execução da validação" },
+      "activities": { "proposal_submission": "Submissão da proposta", "submission_return_review": "Análise da correção", "triage_evaluation": "Triagem BraCVAM", "assign_group_manager": "Definir integrantes do grupo gestor", "assign_sponsor": "Definir patrocinador", "assign_sample_selection_group": "Definir grupo de seleção de amostras", "assign_lead_laboratory": "Definir laboratório líder", "assign_participating_laboratory": "Definir laboratórios participantes", "assign_statistician": "Definir estatístico", "assign_collaborator": "Definir colaboradores", "assign_adhoc_evaluator": "Definir especialistas técnicos", "sample_definition": "Definição e preparação das amostras", "statistical_plan": "Plano estatístico", "sample_receipt_confirmation": "Confirmação de recebimento de amostras", "sample_receipt_resolution": "Análise de não conformidade no recebimento", "structure_approval": "Homologação da estrutura do estudo" },
+    "conditional": "Pode ocorrer",
+    "modal": { "description": "Esta atividade está disponível para sua sessão. Abra o espaço de trabalho para continuar.", "workspaceNotice": "O espaço de trabalho mantém os campos, validações e permissões específicos desta atividade.", "openWorkspace": "Continuar atividade", "workspaceUnavailable": "O espaço desta atividade ainda não está conectado.", "discardTitle": "Fechar esta atividade?", "discardDescription": "Se houver alterações que ainda não foram salvas, elas serão perdidas.", "keepEditing": "Continuar trabalhando", "discardChanges": "Fechar atividade" },
+    "activityForm": { "eyebrow": "Formulário da atividade", "description": "Preencha e envie os campos desta atividade. A API valida os dados e registra a conclusão.", "loading": "Carregando formulário da atividade…", "loadError": "Não foi possível carregar o formulário desta atividade.", "connectionError": "Não foi possível conectar ao formulário da atividade.", "saveError": "Não foi possível salvar o rascunho da atividade.", "submitError": "Não foi possível enviar o formulário da atividade.", "saved": "Rascunho salvo.", "submitted": "Atividade enviada para análise.", "alreadySubmitted": "Esta atividade já foi enviada.", "empty": "O formulário não tem campos disponíveis.", "save": "Salvar rascunho", "saving": "Salvando…", "submit": "Enviar atividade", "submitting": "Enviando…" },
+    "history": { "title": "Histórico do processo", "open": "Ver histórico", "description": "Marcos registrados pela plataforma.", "eventsTitle": "Eventos do processo", "empty": "Ainda não há marcos registrados para este processo." },
+    "assignmentHistory": {
+      "title": "Designações registradas",
+      "description": "Pessoas e cargos retornados pelo histórico de participantes do processo.",
+      "loading": "Consultando o histórico de designações…",
+      "unavailable": "Os detalhes das designações não estão disponíveis para esta sessão.",
+      "assignedAt": "Designado em {{date}}",
+      "revokedAt": "Designação encerrada em {{date}}"
+    },
+    "journey": {
+      "label": "Etapas do processo em sequência",
+      "scrollHint": "Use as setas para percorrer as etapas",
+      "previous": "Ver etapas anteriores",
+      "next": "Ver próximas etapas",
+      "emptyTitle": "Ainda não há etapas para exibir",
+      "assignedTo": "Designado para: {{people}}",
+      "openDetails": "Ver detalhes de {{title}}",
+      "statusLabel": "Situação",
+      "ownerLabel": "Responsável",
+      "dueDate": "Prazo",
+      "recordedMilestone": "Marco registrado",
+      "recordedByPlatform": "Plataforma pi*VMA",
+      "recordedAt": "Registrado em",
+      "statuses": { "completed": "Concluída", "current": "📍 Etapa atual", "waiting": "⏳ Próxima" }
+    },
+    "remaining": {
+      "title": "O que falta para avançar",
+      "description": "Principais atividades que ainda estão em andamento nesta etapa.",
+      "empty": "Não há atividades pendentes no momento.",
+      "more": "E mais {{count}} atividade(s) pendente(s)."
+    },
+    "errors": {
+      "load": "Não foi possível carregar o acompanhamento deste processo.",
+      "connection": "Não foi possível conectar ao serviço de acompanhamento."
+    }
+  },
   "sponsorTracking": {
     "loading": "Carregando projetos patrocinados…",
     "loadingDetail": "Carregando acompanhamento do projeto…",
@@ -416,7 +506,7 @@
     "groupMembers": "Pessoas no grupo gestor",
     "laterAssignments": { "title": "Demais designações", "description": "As etapas aparecem conforme as tarefas e permissões publicadas pela API." },
     "submission": { "nextStep": "A triagem liberou tarefas para compor a equipe do processo.", "teamProgress": "A composição da equipe deste processo pode ser consultada.", "beingDefined": "A equipe BraCVAM está definindo os grupos deste processo. A composição será exibida aqui quando estiver pronta." },
-    "timeline": { "title": "Etapas da composição do processo", "openStage": "Abrir {{stage}}. Situação: {{status}}", "done": "Concluída", "toDefine": "A definir", "pendingInvites": "Pendente de aceite", "current": "Pendente", "waiting": "Pendente", "cancelled": "Cancelada" },
+    "timeline": { "title": "Etapas da composição do processo", "openStage": "Abrir {{stage}}. Situação: {{status}}", "done": "Concluída", "toDefine": "A definir", "assignmentPending": "Designação pendente", "pendingInvites": "Pendente de aceite", "current": "Pendente", "waiting": "Pendente", "cancelled": "Cancelada" },
     "operationalTasks": { "title": "Atividades operacionais", "description": "Acompanhe aqui as tarefas da fase atual; as atividades mantêm os controles na área correspondente.", "sampleDefinition": "Definição e preparação das amostras", "sampleDefinitionDescription": "Defina as amostras do estudo e organize sua preparação.", "statisticalPlan": "Plano estatístico", "statisticalPlanDescription": "Designe a pessoa responsável por preparar o plano estatístico.", "openSamples": "Abrir área de amostras" },
     "profile": { "role": "Cargo no processo", "assignedAt": "Entrada no processo" },
     "delivery": { "pending": "Envio pendente", "sent": "E-mail enviado", "failed": "Falha no envio", "cancelled": "Envio cancelado" },
@@ -438,6 +528,7 @@
       "singleSponsor": "Já há uma pessoa definida como patrocinadora. Para substituí-la, revogue a designação atual antes de adicionar outra.",
       "addMembersBeforeComplete": "Adicione todas as pessoas do grupo gestor. Quando a composição estiver pronta e os convites forem aceitos, conclua esta etapa.",
       "completeWhenReady": "Você pode adicionar mais integrantes antes de concluir esta etapa.",
+      "completeAfterAssignment": "Conclua após designar ao menos uma pessoa e resolver os convites pendentes.",
       "acceptedRefresh": "O convite foi aceito. Atualize a composição para consultar a designação ativa.",
       "unassigned": "Ainda não há uma pessoa ativa ou um convite pendente para esta função."
     },
@@ -458,6 +549,33 @@
       "emptyGroupDescription": "Quando sua conta fizer parte do grupo gestor de um processo, os integrantes aparecerão aqui."
     },
     "processDetail": { "status": "Estado do processo", "currentActivity": "Atividade atual", "noCurrentActivity": "Nenhuma atividade atual publicada" }
+  },
+  "processTimeline": {
+    "title": "Linha do tempo do processo",
+    "subtitle": "Acompanhe os acontecimentos registrados para este processo.",
+    "subtitleWithCode": "Acontecimentos registrados em {{code}}.",
+    "description": "Os eventos disponíveis dependem das permissões e dos registros publicados pela API.",
+    "listLabel": "Histórico do processo, do mais recente ao mais antigo",
+    "loading": "Carregando a linha do tempo…",
+    "loadingMore": "Carregando mais acontecimentos…",
+    "empty": "Ainda não há acontecimentos disponíveis para este processo.",
+    "accessLost": "Seu acesso a este processo foi removido ou expirou.",
+    "initialError": "Não foi possível carregar a linha do tempo.",
+    "pageError": "Não foi possível carregar os próximos acontecimentos.",
+    "retryPage": "Tentar novamente",
+    "unknownEvent": "Acontecimento registrado",
+    "unknownDate": "Data indisponível",
+    "details": {
+      "activity": "Atividade",
+      "round": "Rodada",
+      "source": "Origem",
+      "choice": "Escolha",
+      "outcome": "Resultado"
+    },
+    "refresh": "Atualizar",
+    "loadMore": "Carregar mais ({{current}} de {{total}})",
+    "count_one": "{{count}} acontecimento",
+    "count_other": "{{count}} acontecimentos"
   },
   "processes": {
     "columns": {
@@ -574,7 +692,8 @@
     "timelineRound": "Rodada {{number}}",
     "timelineSources": {
       "TRIAGE": "Triagem BraCVAM",
-      "AI_PRE_EVALUATION": "Pré-avaliação automática"
+      "AI_PRE_EVALUATION": "Pré-avaliação automática",
+      "process_creation": "Criação do processo"
     },
     "timelineActivities": {
       "proposal_submission": "Submissão da proposta",
@@ -1250,6 +1369,8 @@
   },
   "alerts": {
     "trigger": "Avisos, {{count}} não lidos",
+    "triggerWithPending": "Avisos, {{count}} não lidos e {{pending}} atividades aguardando você",
+    "pendingTitle": "Atividades aguardando você ({{count}})",
     "title": "Avisos",
     "readAll": "Marcar todos como lidos",
     "readAllSuccess": "{{count}} avisos marcados como lidos.",
@@ -1352,6 +1473,7 @@
       "sponsorTracking": "Acompanhamento",
       "processes": "Processos",
       "composition": "Designações",
+      "processTracking": "Acompanhamento",
       "group": "Grupo",
       "triage": "Triagem",
       "settings": "Configurações",
@@ -1373,6 +1495,7 @@
       "collectionTemplates": { "eyebrow": "Configuração BraCVAM", "title": "Templates de coleta", "description": "Configure a estrutura dos arquivos de coleta usados nos processos." },
       "processes": { "eyebrow": "Acompanhamento", "title": "Processos", "description": "Acompanhe as submissões organizadas pelo estado atual do fluxo. As movimentações são feitas automaticamente pelo sistema." },
   "process-composition": { "eyebrow": "Equipe do processo", "title": "Designações", "description": "Defina os participantes do processo e acompanhe as tarefas de cada etapa." },
+      "process-tracking-list": { "eyebrow": "BraCVAM", "title": "Acompanhamento", "description": "Consulte os processos disponíveis, acompanhe as fases e abra suas próximas atividades." },
       "group": { "eyebrow": "Grupo gestor", "title": "Acompanhamento", "description": "Consulte quem faz parte do grupo gestor em cada processo associado à sua conta." },
       "processSamples": { "eyebrow": "Etapas do processo", "title": "Amostras e recebimento", "description": "Gerencie a definição, a aprovação e o recebimento das amostras conforme as tarefas liberadas pela API." },
       "sampleReceipt": { "eyebrow": "Etapas do processo", "title": "Recebimento de amostras", "description": "Confira frascos, registre o recebimento e trate não conformidades do laboratório." },

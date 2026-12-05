@@ -1,9 +1,12 @@
-import { SponsorTrackingWorkspace } from "../sponsor-tracking-workspace";
-import type { SponsorTrackingDetailPageProps } from "@/types/Acompanhamento";
+import { ProcessTrackingWorkspace } from "@/components/process-tracking/process-tracking-workspace";
+import type { ProcessTrackingPageProps } from "@/types/ProcessTracking";
 
 export default async function SponsorTrackingDetailPage({
   params,
-}: SponsorTrackingDetailPageProps) {
+  searchParams,
+}: ProcessTrackingPageProps) {
   const { processId } = await params;
-  return <SponsorTrackingWorkspace processId={processId} />;
+  const { from } = await searchParams;
+  const backHref = from === "processos-acompanhamento" ? "/processos/acompanhamento" : from === "processos" ? "/processos" : "/inicio";
+  return <ProcessTrackingWorkspace backHref={backHref} processId={processId} />;
 }

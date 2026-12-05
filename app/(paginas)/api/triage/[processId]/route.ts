@@ -4,7 +4,6 @@ import { triageErrorResponse } from "@/app/(paginas)/api/_shared/triage";
 import { isTriageUuid } from "@/components/triagem";
 import { getProcess } from "@/services/Processo";
 import { getCorrectedSubmissionFieldKeys, getSubmissionForm, getSubmissionPreEvaluation, getSubmissionReviewHistory } from "@/services/Submissao";
-import { getTriageTimeline } from "@/services/Triagem";
 
 export const runtime = "nodejs";
 
@@ -25,16 +24,15 @@ export async function GET(_request: Request, context: RouteContext<"/api/triage/
     authorization.accessToken,
     processId,
   );
-  const [process, form, preEvaluation, timeline, correctedFields, historicalReviews] = await Promise.all([
+  const [process, form, preEvaluation, correctedFields, historicalReviews] = await Promise.all([
     getProcess(authorization.accessToken, processId),
     formRequest,
     getSubmissionPreEvaluation(authorization.accessToken, processId),
-    getTriageTimeline(authorization.accessToken, processId),
     correctedFieldsRequest,
     historicalReviewsRequest,
   ]);
-  const failed = !process.ok ? process : !form.ok ? form : !timeline.ok ? timeline : !historicalReviews.ok ? historicalReviews : !preEvaluation.ok && preEvaluation.status !== 404 ? preEvaluation : null;
+  const failed = !process.ok ? process : !form.ok ? form : !historicalReviews.ok ? historicalReviews : !preEvaluation.ok && preEvaluation.status !== 404 ? preEvaluation : null;
   if (failed && !failed.ok) return triageErrorResponse(failed.status, authorization.cookieStore, "Não foi possível carregar o processo para triagem.");
-  if (!process.ok || !form.ok || !timeline.ok || !historicalReviews.ok) return triageErrorResponse(undefined, authorization.cookieStore, "A resposta de triagem está incompleta.");
-  return NextResponse.json({ process: process.data, form: form.data, historicalReviews: historicalReviews.data, preEvaluation: preEvaluation.ok ? preEvaluation.data : null, timeline: timeline.data, correctedFieldKeys: correctedFields.ok ? correctedFields.data : [] });
+  if (!process.ok || !form.ok || !historicalReviews.ok) return triageErrorResponse(undefined, authorization.cookieStore, "A resposta de triagem está incompleta.");
+  return NextResponse.json({ process: process.data, form: form.data, historicalReviews: historicalReviews.data, preEvaluation: preEvaluation.ok ? preEvaluation.data : null, correctedFieldKeys: correctedFields.ok ? correctedFields.data : [] });
 }

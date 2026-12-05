@@ -5,6 +5,7 @@ import { internalApiErrorResponse } from "@/app/(paginas)/api/_shared/responses"
 import { isProcessCompositionUuid, validateProcessParticipantAssignment } from "@/components/participacao-processo";
 import { canActOnAssignment, createProcessParticipant, listProcessParticipantHistory, listProcessTasks } from "@/services/ParticipacaoProcesso";
 import { findActiveUserById } from "@/services/Usuario";
+import { canMaintainCompletedProcessRole } from "@/types/ParticipacaoProcesso";
 import type { ProcessCompositionRouteContext } from "@/types/ParticipacaoProcesso";
 
 export const runtime = "nodejs";
@@ -29,12 +30,14 @@ export async function POST(request: Request, context: ProcessCompositionRouteCon
   const tasks = await listProcessTasks(authorization.accessToken, processId);
   if (!tasks.ok) return forwardError(tasks.status, tasks.code, tasks.message, authorization.cookieStore);
   const taskKey = `assign_${parsed.input.role_key}`;
-  const reviewRoleMaintenance = authorization.session.access.global_permissions.includes("triage.review") &&
+  const canReview = authorization.session.access.global_permissions.includes("triage.review");
+  const reviewRoleMaintenance = canReview &&
     tasks.data.some((task) => task.activity_key === taskKey && task.status !== "COMPLETED" && task.status !== "CANCELLED");
-  const completedGroupManagerMaintenance = parsed.input.role_key === "group_manager" &&
-    authorization.session.access.global_permissions.includes("process.participants.manage") &&
-    tasks.data.some((task) => task.activity_key === taskKey && task.status === "COMPLETED");
-  if (!reviewRoleMaintenance && !completedGroupManagerMaintenance && !canActOnAssignment(tasks.data, taskKey, authorization.roles, authorization.session.access.global_permissions.includes("triage.review"))) {
+  const canManageCompletedGroup = authorization.session.access.global_permissions.includes("process.participants.manage");
+  const completedRoleMaintenance = tasks.data.some((task) =>
+    task.activity_key === taskKey && canMaintainCompletedProcessRole(parsed.input.role_key, task.status, canReview, canManageCompletedGroup),
+  );
+  if (!reviewRoleMaintenance && !completedRoleMaintenance && !canActOnAssignment(tasks.data, taskKey, authorization.roles, canReview)) {
     return NextResponse.json({ code: "CONFLICT", message: "Esta definição não está disponível para este processo no momento." }, { status: 409 });
   }
   const user = await findActiveUserById(authorization.accessToken, parsed.input.user_id);

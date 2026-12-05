@@ -77,7 +77,7 @@
 - [ ] 7.1 Validar teclado, foco e restauração de foco do modal, layout estreito, troca de idioma com entrada preservada e anúncios de carregamento, sucesso e erro.
 - [ ] 7.2 Exercitar `aprovação BraCVAM → grupo gestor com vários usuários → convite pendente → aceite → patrocinador`, incluindo duplicidade, concorrência, entrega falha e negação de autorização.
 - [x] 7.3 Confirmar por inspeção de rede que o navegador usa somente rotas internas e não recebe origem externa, cookie ou dados administrativos desnecessários; no canal `link`, restringir o token à resposta imediata de criação e à URL interna compartilhável.
-- [ ] 7.4 Executar `pnpm i18n:check`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `git diff --check` e `openspec validate add-post-approval-participant-assignments --strict`.
+- [x] 7.4 Executar `pnpm i18n:check`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `git diff --check` e `openspec validate add-post-approval-participant-assignments --strict`.
 
 ## 8. Continuidade operacional após a composição inicial
 
@@ -89,3 +89,6 @@
 - [ ] 8.6 Confirmar o contrato que, após o registro de não conformidade por um laboratório, cria ou disponibiliza a tarefa de resolução ao grupo de seleção e preserva o histórico da ocorrência e decisão.
 - [ ] 8.7 Atualizar tipos, serviços server-only, Route Handlers, interface, autorização e dicionários pt-BR/en para as etapas confirmadas, sem simular transições no cliente.
 - [ ] 8.8 Validar ponta a ponta designações, tarefas locais, bloqueio/liberação da homologação, recebimento por laboratórios distintos e resolução de não conformidades com as contas de demonstração.
+- [x] 8.9 Manter busca, convite e designação direta disponíveis à BraCVAM após revogar cargos técnicos com tarefa concluída, cobrir estatístico, colaborador, avaliador ad hoc e laboratórios e derivar a conclusão persistente do grupo gestor da tarefa autoritativa.
+- [x] 8.10 Apresentar **Concluir designação** em todos os modais de cargo BraCVAM, habilitar apenas com participante ativo e sem convite pendente, e reconhecer de forma idempotente cargos já concluídos pela API.
+- [ ] 8.11 Validar com contas de demonstração a conclusão explícita de grupo gestor, patrocinador e cargos técnicos, incluindo rejeição de backend sem perda da seleção.

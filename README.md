@@ -28,6 +28,24 @@ fluxos entre frontend e backend. Novas decisões desse tipo devem ser incluídas
 aqui na mesma alteração que as introduzir, além de serem detalhadas em
 `openspec/` quando fizerem parte de uma funcionalidade planejada.
 
+### Controles interativos
+
+O cursor de mão é aplicado globalmente a botões, links, itens expansíveis,
+seletores e controles de seleção habilitados em `app/globals.css`. Controles
+desabilitados usam o cursor de indisponibilidade; campos de digitação conservam
+o cursor de texto.
+
+O componente global `InteractionTitles`, montado em `app/layout.tsx`, completa
+o atributo `title` quando um controle recebe foco ou hover. Ele usa primeiro
+`aria-label` ou `aria-labelledby`, depois o rótulo associado ou o texto visível.
+Títulos definidos no componente têm prioridade. Os textos acompanham o idioma
+ativo porque são lidos do controle no momento da interação.
+
+Ao criar um controle, use HTML semântico e um nome acessível localizado. Se o
+texto visível não descrever bem a ação, defina `aria-label` e `title` explícitos
+com chaves equivalentes em `pt-BR` e `en`. O tooltip não substitui o nome
+acessível nem a indicação visual de foco.
+
 ### Laboratórios e pessoas usuárias
 
 - Um laboratório é um objeto institucional administrado pela BraCVAM. Ele não

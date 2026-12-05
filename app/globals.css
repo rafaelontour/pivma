@@ -130,6 +130,33 @@ input {
   font: inherit;
 }
 
+/* Controles acionáveis usam o mesmo sinal visual em todas as páginas. */
+:is(
+  button:not(:disabled):not([aria-disabled="true"]),
+  a[href]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"], [type="color"], [type="range"]):not(:disabled),
+  label[for],
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="link"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="menuitemcheckbox"]:not([aria-disabled="true"]),
+  [role="menuitemradio"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"])
+) {
+  cursor: pointer;
+}
+
+:is(button, select, input, [role="button"], [role="link"], [role="tab"], [role^="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="option"]):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
 @keyframes backdrop-enter {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppToaster } from "./_components/toaster";
+import { InteractionTitles } from "./_components/interaction-titles";
 import { AppI18nProvider } from "@/i18n/provider";
 import {
   DEFAULT_LOCALE,
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           hasLocaleCookie={cookieLocale !== null}
           initialLocale={initialLocale}
         >
+          <InteractionTitles />
           {children}
           <AppToaster />
         </AppI18nProvider>

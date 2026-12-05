@@ -83,6 +83,7 @@ export function AuthenticatedShell({
   isProponentPageAllowed,
   isSponsorPageAllowed,
   isGroupManagerPageAllowed,
+  showPageHeading,
 }: AuthenticatedShellProps) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -364,7 +365,7 @@ export function AuthenticatedShell({
         canViewProcesses={canViewProcesses}
         canViewSubmissions={canViewSubmissions}
         canViewSponsorTracking={isSponsorModule}
-        canViewObservability={!isProponentModule && !isSponsorModule && !isGroupManagerModule && session.user.isAdministrator}
+        canViewObservability={false}
         canViewSettings={canViewSettings}
         canManageForms={canManageForms}
         canViewAiEvaluations={canViewAiEvaluations}
@@ -387,17 +388,17 @@ export function AuthenticatedShell({
         <div
           data-tour-scroll-container
           className={`min-h-0 flex-1 ${
-            activePage === "processes" || activePage === "process-composition" ? "overflow-hidden" : "overflow-y-auto"
+            activePage === "processes" || activePage === "process-composition" || activePage === "process-tracking-list" ? "overflow-hidden" : "overflow-y-auto"
           }`}
         >
           <div
-            className={`mx-auto flex w-full max-w-none flex-col px-5 py-6 sm:px-8 sm:py-9 lg:px-12 ${
-              activePage === "processes" || activePage === "process-composition"
+            className={`mx-auto flex w-full max-w-none flex-col px-5 sm:px-8 lg:px-12 ${showPageHeading ? "py-6 sm:py-9" : "py-2"} ${
+              activePage === "processes" || activePage === "process-composition" || activePage === "process-tracking-list"
                 ? "h-full min-h-0"
                 : "min-h-full"
             }`}
           >
-            <div className={`authenticated-role-heading flex shrink-0 items-start justify-between gap-5 rounded-2xl border px-6 py-6 shadow-sm sm:px-6 sm:py-6 ${activePage === "process-composition" ? "sticky top-0 z-20 bg-white/95 backdrop-blur" : ""}`}>
+            {showPageHeading && <div className={`authenticated-role-heading flex shrink-0 items-start justify-between gap-5 rounded-2xl border px-6 py-6 shadow-sm sm:px-6 sm:py-6 ${activePage === "process-composition" ? "sticky top-0 z-20 bg-white/95 backdrop-blur" : ""}`}>
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
                   {heading.eyebrow}
@@ -415,7 +416,7 @@ export function AuthenticatedShell({
                   id="process-page-header-actions"
                 />
               )}
-            </div>
+            </div>}
 
             {children}
 
@@ -556,13 +557,13 @@ function Sidebar({
 
         {canViewComposition && (
           <Link
-            aria-current={activePage === "process-composition" ? "page" : undefined}
-            aria-label={t("shell.navigation.composition")}
-            className={`mt-2 ${linkClassName(activePage === "process-composition")}`}
-            href="/processos/composicao"
+            aria-current={activePage === "process-tracking-list" || activePage === "sponsor-tracking" || activePage === "process-composition" ? "page" : undefined}
+            aria-label={t("shell.navigation.processTracking")}
+            className={`mt-2 ${linkClassName(activePage === "process-tracking-list" || activePage === "sponsor-tracking" || activePage === "process-composition")}`}
+            href="/processos/acompanhamento"
           >
-            <UsersRound aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.2} />
-            {expanded && <span>{t("shell.navigation.composition")}</span>}
+            <ChartNoAxesCombined aria-hidden="true" className="size-5 shrink-0" strokeWidth={2.2} />
+            {expanded && <span>{t("shell.navigation.processTracking")}</span>}
           </Link>
         )}
 

@@ -35,8 +35,8 @@ export async function POST(_request: Request, context: ProcessParticipantRoleAct
   const hasActiveParticipant = composition.ok && composition.data.participants.some((participant) => participant.role_key === roleKey && participant.active);
   const hasPendingInvite = composition.ok && composition.data.invites.some((invite) => invite.role_key === roleKey && invite.status === "pending" && !invite.expired);
   const alreadyCompleted = tasks.ok && tasks.data.some((task) => task.activity_key === taskKey && task.status === "COMPLETED");
-  if (roleKey === "group_manager" && alreadyCompleted && canReview && hasActiveParticipant && !hasPendingInvite) {
-    return NextResponse.json({ completed: true });
+  if (alreadyCompleted && canReview && hasActiveParticipant && !hasPendingInvite) {
+    return NextResponse.json({ completed: true, already_completed: true });
   }
   if (!hasActionableTask || !hasActiveParticipant || hasPendingInvite) {
     return NextResponse.json({ code: "CONFLICT", message: "Esta etapa não pode ser concluída no momento." }, { status: 409 });

@@ -40,6 +40,8 @@ Enquanto `assign_group_manager` estiver acionável, a interface SHALL permitir a
 
 Depois que o grupo gestor estiver concluído, a tela de composição SHALL manter disponível o formulário para adicionar novos integrantes à sessão autorizada. Adicionar ou revogar pessoas, inclusive quando o último integrante ativo for removido, MUST NOT esconder o formulário nem exigir reabertura da tarefa; cada nova designação SHALL ser reconciliada com a API e outras inclusões continuarão disponíveis.
 
+Se a última pessoa ativa de um cargo for removida após a conclusão da tarefa, o cartão e o modal SHALL mostrar a designação como pendente. Essa indicação visual MUST NOT reabrir a tarefa nem alterar a sequência do processo.
+
 #### Scenario: Primeiro integrante adicionado
 
 - **WHEN** a BraCVAM designa uma conta válida como `group_manager`
@@ -240,6 +242,22 @@ Um convite MUST NOT ser apresentado como participante ativo apenas porque seu re
 
 - **WHEN** todos os convites vigentes do cargo foram aceitos, há participante ativo e a API publica a tarefa como concluída
 - **THEN** a interface destaca **Concluída** na etapa correspondente
+
+### Requirement: Conclusão explícita em todo modal de designação
+
+Todo modal de designação de cargo para a BraCVAM SHALL apresentar **Concluir designação** em um rodapé acessível. A ação SHALL ficar indisponível até existir ao menos uma pessoa ativamente designada e não haver convite vigente aguardando aceite. O frontend MUST consultar a API após a confirmação e MUST NOT marcar a tarefa como concluída por conta própria. Uma etapa já concluída pela API MAY receber resposta idempotente da rota interna, sem repetir a mutação externa.
+
+#### Scenario: BraCVAM escolhe pessoa para um cargo
+- **WHEN** uma designação ativa do cargo é publicada e não há convite pendente
+- **THEN** o botão de conclusão fica disponível no modal daquele cargo
+
+#### Scenario: Cargo ainda não possui pessoa ativa
+- **WHEN** não existe designação ativa ou há convite vigente aguardando aceite
+- **THEN** o botão permanece visível, mas indisponível
+
+#### Scenario: Backend recusa a conclusão
+- **WHEN** a API rejeita a conclusão para um cargo ainda sem suporte ou com pendência
+- **THEN** o modal preserva a seleção, mostra o erro seguro e não altera o estado da etapa localmente
 
 ### Requirement: Definição do patrocinador
 

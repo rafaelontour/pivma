@@ -53,6 +53,8 @@ Cada integrante terá uma designação própria no processo com `role_key: group
 
 A etapa só poderá ser concluída quando existir ao menos um integrante ativo e a API aceitar a conclusão do papel. Adicionar outra pessoa não substituirá integrantes já ativos.
 
+Todo modal de cargo da BraCVAM terá a mesma ação final **Concluir designação** em um rodapé visível. A ação ficará desabilitada sem participante ativo ou com convite pendente. Para cargos que a API já marcou como concluídos, a rota interna reconhecerá esse estado autoritativo e responderá de forma idempotente; para os demais, encaminhará a operação publicada. Uma rejeição não alterará o estado local nem descartará a escolha.
+
 ### 4. Dois caminhos explícitos para adicionar pessoas
 
 Para contas existentes, a página pesquisará o diretório autorizado e enviará uma designação direta com o `user_id` persistido. Texto digitado não será aceito como identidade sem seleção de um resultado.

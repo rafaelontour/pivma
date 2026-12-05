@@ -12,8 +12,6 @@ import type {
   SaveTriageFieldReviewsResult,
   TriageDecisionInput,
   TriageDecisionResult,
-  TriageTimeline,
-  TriageTimelineEvent,
 } from "@/types/Triagem";
 
 export async function listTriageProcesses(accessToken: string, page: number, size: number): Promise<ServiceResult<ProcessList>> {
@@ -41,13 +39,6 @@ export async function submitTriageDecision(accessToken: string, processId: strin
   return isDecision(response.data) ? { ok: true, data: response.data } : { ok: false };
 }
 
-export async function getTriageTimeline(accessToken: string, processId: string): Promise<ServiceResult<TriageTimeline>> {
-  const [error, response] = await tryit(() => http.get<unknown>(`/processes/${processId}/timeline`, { headers: authHeaders(accessToken) }))();
-  if (error) return { ok: false, status: getStatus(error) };
-  const data = normalizeTimeline(response.data, processId);
-  return data ? { ok: true, data } : { ok: false };
-}
-
 function normalizeProcessList(value: unknown): ProcessList | null {
   if (!isRecord(value) || !Array.isArray(value.data) || !isRecord(value.pagination)) return null;
   const items = value.data.map((item) => {
@@ -67,24 +58,6 @@ function isDecision(value: unknown): value is TriageDecisionResult {
 
 function isDecisionOutcome(value: unknown): value is TriageDecisionResult["outcome"] {
   return value === "APPROVED" || value === "NEEDS_REVISION" || value === "REJECTED";
-}
-
-function isTimeline(value: unknown): value is TriageTimeline {
-  return isRecord(value) && typeof value.process_id === "string" && typeof value.code === "string" && Array.isArray(value.events) && value.events.every(isTimelineEvent);
-}
-
-function normalizeTimeline(value: unknown, processId: string): TriageTimeline | null {
-  if (isTimeline(value)) return { ...value, events: value.events.slice().sort(sortTimelineEvents) };
-  if (!isRecord(value) || !Array.isArray(value.data) || !value.data.every(isTimelineEvent)) return null;
-  return { process_id: processId, code: "", events: value.data.slice().sort(sortTimelineEvents) };
-}
-
-function sortTimelineEvents(first: TriageTimelineEvent, second: TriageTimelineEvent) {
-  return new Date(second.occurred_at).getTime() - new Date(first.occurred_at).getTime();
-}
-
-function isTimelineEvent(value: unknown): value is TriageTimelineEvent {
-  return isRecord(value) && typeof value.id === "string" && typeof value.event_type === "string" && typeof value.occurred_at === "string";
 }
 
 function authHeaders(accessToken: string) { return { Cookie: `access_token=${accessToken}` }; }

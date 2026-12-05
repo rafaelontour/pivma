@@ -21,6 +21,7 @@ export type AuthenticatedPage =
   | "processes"
   | "group"
   | "process-composition"
+  | "process-tracking-list"
   | "process-samples"
   | "sample-receipt"
   | "submissions"
@@ -37,6 +38,7 @@ export type AuthenticatedShellProps = {
   isProponentPageAllowed: boolean;
   isSponsorPageAllowed: boolean;
   isGroupManagerPageAllowed: boolean;
+  showPageHeading: boolean;
 };
 
 export type AuthenticatedPagesLayoutProps = {

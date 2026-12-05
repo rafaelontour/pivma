@@ -1,5 +1,5 @@
-import { CompositionWorkspace } from "../composition-workspace";
+import { redirect } from "next/navigation";
 
 export default function ProcessCompositionIndexPage() {
-  return <CompositionWorkspace />;
+  redirect("/processos/acompanhamento");
 }

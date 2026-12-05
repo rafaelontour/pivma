@@ -14,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ProcessTimelinePanel } from "@/components/process-timeline/process-timeline-panel";
 import { getLocalizedApiError } from "@/i18n/errors";
 import type {
   SponsorTrackingDetail,
@@ -272,6 +273,7 @@ function SponsorTrackingDetailView({ processId }: SponsorTrackingDetailViewProps
           <DetailField label={t("sponsorTracking.startedAt")} value={detail.process.started_at ? formatDate(detail.process.started_at, i18n.resolvedLanguage) : t("sponsorTracking.notStarted")} />
         </dl>
       </article>
+      <ProcessTimelinePanel processId={processId} processCode={detail.process.code} />
     </section>
   );
 }

@@ -17,6 +17,12 @@ O pi*VMA (Plataforma Integrada de Validação de Métodos Alternativos) é uma p
 - Conteúdo científico, texto escrito por pessoas, nomes próprios, identificadores e valores configuráveis recebidos do backend não devem ser traduzidos automaticamente. Quando o backend controlar conteúdo institucional traduzível, modele versões localizadas ou devolva códigos estáveis que o frontend possa resolver nos dicionários.
 - Toda implementação ou revisão que crie ou altere conteúdo deve verificar os dois idiomas e executar `pnpm i18n:check`. Uma funcionalidade com texto novo em apenas um idioma é considerada incompleta.
 
+## Sinalização de elementos interativos
+
+- Controles clicáveis devem usar elementos semânticos (`button`, `a`, `summary`, `select` e controles de seleção) ou papel ARIA correspondente. A regra global em `app/globals.css` mostra o cursor de mão para controles habilitados e evita sinalizar controles desabilitados como clicáveis.
+- Todo controle clicável precisa ter um nome claro e localizado. O componente global `app/_components/interaction-titles.tsx` aproveita o nome acessível ou o texto visível para preencher `title` no foco e no hover, sem substituir títulos definidos pelo próprio componente.
+- Quando a ação não fica clara pelo nome visível, defina `aria-label` e `title` específicos com chaves de `i18next` nos dois idiomas. `title` complementa o rótulo acessível; não o substitui.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { internalApiErrorResponse } from "@/app/(paginas)/api/_shared/responses";
 import { getCurrentUser } from "@/services/Autenticacao";
 import { getProcess } from "@/services/Processo";
-import { getTriageTimeline } from "@/services/Triagem";
 import {
   deleteSubmissionDraft,
   getSubmissionForm,
@@ -80,20 +79,6 @@ export async function DELETE(
     );
   }
 
-
-  const timeline = await getTriageTimeline(accessToken, processId);
-  if (!timeline.ok) {
-    return deleteDraftError(timeline.status, cookieStore);
-  }
-  if (timeline.data.events.some((event) => event.event_type === "SUBMISSION_SUBMITTED")) {
-    return NextResponse.json(
-      {
-        code: "CONFLICT",
-        message: "Uma submissão já enviada não pode ser excluída durante a correção.",
-      },
-      { status: 409 },
-    );
-  }
 
   const form = await getSubmissionForm(accessToken, processId);
   if (!form.ok) {

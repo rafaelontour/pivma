@@ -20,10 +20,17 @@ export default function PagesLayout({ children }: AuthenticatedPagesLayoutProps)
       isProponentPageAllowed={isProponentPathAllowed(pathname)}
       isSponsorPageAllowed={isSponsorPathAllowed(pathname)}
       isGroupManagerPageAllowed={isGroupManagerPathAllowed(pathname)}
+      showPageHeading={!isProcessDetailWithoutPageHeading(pathname)}
     >
       {children}
     </AuthenticatedShell>
   );
+}
+
+function isProcessDetailWithoutPageHeading(pathname: string) {
+  const segments = pathname.split("/").filter(Boolean);
+  return pathname.startsWith("/acompanhamento/") || pathname.startsWith("/grupo/") ||
+    (segments.length === 3 && segments[0] === "processos" && segments[2] === "composicao");
 }
 
 function isSponsorPathAllowed(pathname: string) {
@@ -33,17 +40,19 @@ function isSponsorPathAllowed(pathname: string) {
 }
 
 function isGroupManagerPathAllowed(pathname: string) {
-  return pathname === "/inicio" || pathname === "/grupo" || pathname.startsWith("/grupo/");
+  return pathname === "/inicio" || pathname === "/grupo" || pathname.startsWith("/grupo/") || pathname.startsWith("/acompanhamento/");
 }
 
 function isProponentPathAllowed(pathname: string) {
   return pathname === "/inicio" ||
     pathname === "/submissoes" ||
-    pathname.startsWith("/submissoes/");
+    pathname.startsWith("/submissoes/") ||
+    pathname.startsWith("/acompanhamento/");
 }
 
 function getActivePage(pathname: string): AuthenticatedPage {
   if (pathname === "/inicio") return "home";
+  if (pathname === "/processos/acompanhamento") return "process-tracking-list";
   if (pathname.startsWith("/acompanhamento")) return "sponsor-tracking";
   if (pathname.startsWith("/submissoes")) return "submissions";
   if (pathname.startsWith("/grupo")) return "group";

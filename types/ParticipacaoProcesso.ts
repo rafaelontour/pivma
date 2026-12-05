@@ -1,6 +1,6 @@
 import type { ProcessInstance } from "./Processo";
 import type { ReactNode } from "react";
-import type { ProcessTask } from "./Tarefa";
+import type { ProcessTask, ProcessTaskStatus } from "./Tarefa";
 
 export type ProcessParticipantRole =
   | "group_manager"
@@ -21,6 +21,36 @@ export const PROCESS_PARTICIPANT_ROLES: readonly ProcessParticipantRole[] = [
   "lead_laboratory", "participating_laboratory", "proponent", "sponsor",
   "sample_selection_group", "regulatory_observer", "collaborator",
 ];
+
+export const PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY = {
+  assign_group_manager: "group_manager",
+  assign_sponsor: "sponsor",
+  assign_sample_selection_group: "sample_selection_group",
+  assign_lead_laboratory: "lead_laboratory",
+  assign_participating_laboratory: "participating_laboratory",
+  assign_statistician: "statistician",
+  assign_collaborator: "collaborator",
+  assign_adhoc_evaluator: "adhoc_evaluator",
+} as const satisfies Partial<Record<string, ProcessParticipantRole>>;
+
+export function canMaintainCompletedProcessRole(
+  role: ProcessParticipantRole,
+  taskStatus: ProcessTaskStatus,
+  canReview: boolean,
+  canManageCompletedGroup: boolean,
+) {
+  return taskStatus === "COMPLETED" && (canReview || (role === "group_manager" && canManageCompletedGroup));
+}
+
+export function isProcessAssignmentStageComplete(
+  role: ProcessParticipantRole,
+  taskStatus: ProcessTaskStatus,
+  hasActiveParticipant: boolean,
+  hasPendingInvite: boolean,
+) {
+  if (taskStatus !== "COMPLETED") return false;
+  return hasActiveParticipant && (role === "group_manager" || !hasPendingInvite);
+}
 
 export type ProcessParticipant = {
   id: string;
@@ -76,7 +106,7 @@ export type ProcessCompositionSnapshot = {
   history?: ProcessParticipantHistoryItem[];
 };
 
-export type ProcessParticipantHistoryItem = Record<string, unknown>;
+export type ProcessParticipantHistoryItem = { assignment: ProcessParticipant; declarations: Record<string, unknown>[] };
 export type ProcessParticipantAssignmentInput = { user_id: string; role_key: ProcessParticipantRole; laboratory_id?: string | null };
 export type ProcessCompositionUserOption = {
   id: string;
@@ -133,6 +163,8 @@ export type InviteWorkspaceState =
 export type ProcessCompositionWorkspaceProps = {
   processId?: string;
   view?: "composition" | "group";
+  initialActivityKey?: string;
+  onStageClose?: () => void;
 };
 
 export type ProcessCompositionInviteFormProps = {
@@ -152,12 +184,10 @@ export type ProcessCompositionRoleCardProps = {
   invites: ProcessParticipantInvite[];
   laboratories: ProcessLaboratory[];
   showForm: boolean;
-  canCompleteRole: boolean;
   busy: boolean;
   onSubmit: (input: ProcessCompositionInviteInput) => Promise<boolean>;
   onAssign: (input: ProcessParticipantAssignmentInput) => Promise<boolean>;
   onParticipantAction: (action: ProcessParticipantUiAction, id: string) => Promise<void>;
-  onCompleteRole: (role: ProcessParticipantRole) => Promise<void>;
   canManage: boolean;
   onViewParticipant: (participant: ProcessParticipant) => void;
 };
@@ -175,6 +205,10 @@ export type CompositionErrorProps = {
 
 export type GroupProcessDetailPageProps = { params: Promise<{ processId: string }> };
 export type GroupProcessDetailProps = { processId: string };
+export type GroupProcessDetailState =
+  | { kind: "loading"; processId: string }
+  | { kind: "error"; processId: string; message: string }
+  | { kind: "ready"; processId: string; item: ProcessCompositionIndexItem };
 
 export type ProcessCompositionPageProps = { processId: string };
 

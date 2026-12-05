@@ -47,3 +47,18 @@ export type ProcessTaskDetail = {
 };
 
 export type TaskDetailRouteContext = { params: Promise<{ taskId: string }> };
+
+export function normalizePendingTaskPage(value: unknown): ProcessTaskList | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const page = value as Record<string, unknown>;
+  if (!Array.isArray(page.items) || !Number.isInteger(page.total) || !Number.isInteger(page.page) || !Number.isInteger(page.size)) return null;
+  const items = page.items.filter((item): item is ProcessTask => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    const task = item as Record<string, unknown>;
+    const process = task.process;
+    return typeof task.id === "string" && typeof task.title === "string" && typeof task.can_act === "boolean" &&
+      (task.status === "READY" || task.status === "COMPLETED" || task.status === "CANCELLED") &&
+      Boolean(process && typeof process === "object" && !Array.isArray(process) && typeof (process as Record<string, unknown>).id === "string" && typeof (process as Record<string, unknown>).code === "string");
+  });
+  return items.length === page.items.length ? { items, total: page.total as number, page: page.page as number, size: page.size as number } : null;
+}

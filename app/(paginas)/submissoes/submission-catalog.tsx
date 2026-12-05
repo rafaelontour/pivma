@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { ProcessTimelinePanel } from "@/components/process-timeline/process-timeline-panel";
 import type { TFunction } from "i18next";
 import {
   AlertCircle,
@@ -37,6 +39,7 @@ import type {
   DynamicFormField,
   SaveSubmissionDraftResult,
   SubmissionCatalogMessageProps,
+  SubmissionCatalogProps,
   SubmissionCatalogState,
   SubmissionCorrectionReviewSnapshot,
   SubmissionDialogContentProps,
@@ -66,7 +69,7 @@ import {
   SubmissionTrackingCard,
 } from "./submission-pre-evaluation";
 
-export function SubmissionCatalog() {
+export function SubmissionCatalog({ initialProcessId, initialActivityKey }: SubmissionCatalogProps) {
   const searchParams = useSearchParams();
   const targetProcessId = searchParams.get("processId");
   const { t } = useTranslation();
@@ -91,6 +94,12 @@ export function SubmissionCatalog() {
   const isOpeningRef = useRef(false);
   const isDeletingRef = useRef(false);
   const focusedProcessRef = useRef<string | null>(null);
+  const focusedActionProcessRef = useRef<string | null>(null);
+  const actionHandlersRef = useRef({ openDraft, openReturnReview });
+
+  useEffect(() => {
+    actionHandlersRef.current = { openDraft, openReturnReview };
+  });
 
   useEffect(() => {
     let active = true;
@@ -129,6 +138,32 @@ export function SubmissionCatalog() {
     setSubmittedFilter(isReturnedSubmission(submission) ? "returned" : "sent");
     window.requestAnimationFrame(() => document.getElementById(`submission-alert-${targetProcessId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }, [submittedState, targetProcessId]);
+
+  useEffect(() => {
+    if (!initialProcessId || focusedActionProcessRef.current === initialProcessId) return;
+
+    if (initialActivityKey === "submission_return_review" && submittedState.kind === "ready") {
+      const submission = submittedState.submissions.find((item) => item.id === initialProcessId);
+      if (!submission) return;
+      focusedActionProcessRef.current = initialProcessId;
+      window.requestAnimationFrame(() => {
+        setActiveTab("submitted");
+        setSubmittedFilter("returned");
+        void actionHandlersRef.current.openReturnReview(submission);
+      });
+      return;
+    }
+
+    if (initialActivityKey === "proposal_submission" && draftsState.kind === "ready") {
+      const draft = draftsState.drafts.find((item) => item.id === initialProcessId);
+      if (!draft) return;
+      focusedActionProcessRef.current = initialProcessId;
+      window.requestAnimationFrame(() => {
+        setActiveTab("drafts");
+        void actionHandlersRef.current.openDraft(draft);
+      });
+    }
+  }, [draftsState, initialActivityKey, initialProcessId, submittedState]);
 
   useEffect(() => {
     if (dialog.kind === "closed") {
@@ -1600,6 +1635,13 @@ function SubmissionDialogContent({
           ))}
         </form>
         </div>
+      </div>
+
+      <div className="shrink-0 px-5 pb-4 sm:px-6">
+        <Link className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-teal-700 px-4 text-sm font-bold text-teal-800 hover:bg-teal-50" href={`/acompanhamento/${processId}`}>
+          {t("processTracking.open")}
+        </Link>
+        <ProcessTimelinePanel processId={processId} />
       </div>
 
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">

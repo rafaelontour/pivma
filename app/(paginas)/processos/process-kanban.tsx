@@ -9,7 +9,8 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { useAccessibleDialog } from "@/components/accessible-dialog";
 import { getLocalizedApiError } from "@/i18n/errors";
-import { TriageTimelineView, TriageWorkspace } from "@/app/(paginas)/triagem/triage-workspace";
+import { TriageWorkspace } from "@/app/(paginas)/triagem/triage-workspace";
+import { ProcessTimelinePanel } from "@/components/process-timeline/process-timeline-panel";
 import {
   AlertTriangle,
   Eye,
@@ -38,7 +39,6 @@ import type { ProcessInstance, ProcessList } from "@/types/Processo";
 import type { ProcessTask, ProcessTaskList } from "@/types/Tarefa";
 import type { ApiRecord } from "@/types/Servico";
 import type { ProcessCompositionSnapshot } from "@/types/ParticipacaoProcesso";
-import type { TriageTimeline } from "@/types/Triagem";
 
 const PROCESS_PAGE_SIZE = 100;
 const PAGE_BATCH_SIZE = 4;
@@ -555,6 +555,10 @@ function ProcessCard({ item, isDeleting, onAnalyze, onDelete, onViewDetails }: P
         )}
       </dl>
       <div className="mt-4 grid grid-cols-2 gap-2">
+        {(item.stage === "ongoing" || item.stage === "closed") && <Link className="col-span-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white outline-none transition hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2" href={`/acompanhamento/${process.id}?from=processos`}>
+          <Eye aria-hidden="true" className="size-4" />
+          {t("processTracking.open")}
+        </Link>}
         <button
           aria-label={t("processes.viewDetailsLabel", { code: process.code, title: process.title })}
           className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-teal-700/25 bg-teal-50 px-2.5 py-2 text-xs font-bold text-teal-800 shadow-sm outline-none transition hover:border-teal-600 hover:bg-teal-100 hover:text-teal-950 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
@@ -640,31 +644,8 @@ function ProcessDetailsDialog({
 }: ProcessDetailsDialogProps) {
   const { i18n, t } = useTranslation();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [timeline, setTimeline] = useState<TriageTimeline | null>(null);
   const locale = i18n.resolvedLanguage;
   const isTerminal = isTerminalProcessStatus(state.process.status);
-
-  async function openHistory() {
-    if (state.kind !== "ready" || isLoadingHistory) return;
-    setIsLoadingHistory(true);
-    setHistoryError(null);
-    try {
-      const response = await fetch(`/api/processes/${state.process.id}/timeline`, { cache: "no-store" });
-      const payload = await response.json().catch(() => null) as unknown;
-      if (!response.ok || !isTriageTimeline(payload, state.process.id)) {
-        setHistoryError(getApiMessage(payload, t("processes.historyFailed"), t));
-        return;
-      }
-      setTimeline(payload);
-      setIsHistoryOpen(true);
-    } catch {
-      setHistoryError(t("processes.historyFailed"));
-    } finally {
-      setIsLoadingHistory(false);
-    }
-  }
 
   return (
     <div
@@ -717,12 +698,16 @@ function ProcessDetailsDialog({
 
           {state.kind === "ready" && (
             <>
+            {(state.stage === "ongoing" || state.stage === "closed") && <Link className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white transition hover:bg-teal-800" href={`/acompanhamento/${state.process.id}?from=processos`}>
+              <Eye aria-hidden="true" className="size-4" />
+              {t("processTracking.open")}
+            </Link>}
             <dl className="grid gap-4 sm:grid-cols-2">
               <DetailItem label={t("processes.template")} value={state.process.template_key} />
               <div className="rounded-xl bg-slate-50 p-3">
                 <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">{t("processes.flowVersion")}</dt>
                 <dd className="mt-1 break-words text-sm font-semibold text-slate-800">{state.process.version_number}</dd>
-                {state.stage === "ongoing" && !isHistoryOpen && <div className="mt-3"><button className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-teal-700 bg-white px-3 text-xs font-bold text-teal-800 outline-none transition hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-500 disabled:cursor-wait disabled:opacity-60" disabled={isLoadingHistory} onClick={() => void openHistory()} type="button">{isLoadingHistory ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <History aria-hidden="true" className="size-4" />}{t("processes.viewHistory")}</button>{historyError && <p className="mt-2 text-xs text-rose-800" role="alert">{historyError}</p>}</div>}
+                {state.stage === "ongoing" && !isHistoryOpen && <div className="mt-3"><button className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-teal-700 bg-white px-3 text-xs font-bold text-teal-800 outline-none transition hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-500" onClick={() => setIsHistoryOpen(true)} type="button"><History aria-hidden="true" className="size-4" />{t("processes.viewHistory")}</button></div>}
               </div>
               <DetailItem
                 label={t("processes.start")}
@@ -745,7 +730,7 @@ function ProcessDetailsDialog({
                 </div>
               )}
             </dl>
-            {isHistoryOpen && timeline ? <TriageTimelineView closeLabel={t("processes.backToDetails")} onClose={() => setIsHistoryOpen(false)} timeline={timeline} /> : <>
+            {isHistoryOpen ? <div className="mt-5 grid gap-3"><button className="w-fit text-sm font-bold text-teal-800 underline" onClick={() => setIsHistoryOpen(false)} type="button">{t("processes.backToDetails")}</button><ProcessTimelinePanel processCode={state.process.code} processId={state.process.id} /></div> : <>
             {state.structure && <section className="mt-6 grid gap-2 border-t border-slate-200 pt-5" aria-labelledby="process-structure-status"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-bold text-slate-900" id="process-structure-status">{t("processOperations.sections.structure")}</h3><div className="flex gap-3"><Link className="text-xs font-bold text-teal-800 underline underline-offset-4" href={`/processos/${state.process.id}/amostras`}>{t("processOperations.actions.openWorkspace")}</Link>{state.operationsPermissions?.canRegisterReceipt === true && <Link className="text-xs font-bold text-teal-800 underline underline-offset-4" href={`/processos/${state.process.id}/recebimento-amostras`}>{t("processOperations.sections.receipt")}</Link>}</div></div><p className="text-sm text-slate-700">{t("processOperations.structureStatus", { status: String(state.structure.status ?? "") })}{state.structure.run_number != null ? ` · ${t("processOperations.runNumber", { run: state.structure.run_number })}` : ""}{state.structure.blocked_reason ? ` · ${String(state.structure.blocked_reason)}` : ""}</p>{Array.isArray(state.structure.decisions) && state.structure.decisions[0] && isRecord(state.structure.decisions[0]) && <p className="text-xs text-slate-600">{t("processOperations.latestDecision", { outcome: t(`processOperations.outcomes.${String(state.structure.decisions[0].outcome ?? "").toLowerCase()}`), date: typeof state.structure.decisions[0].decided_at === "string" ? formatOptionalDateTime(state.structure.decisions[0].decided_at, locale, t("dynamicForm.notProvided")) : t("dynamicForm.notProvided") })}</p>}</section>}
             {state.composition && (
               <section aria-labelledby="process-composition-summary" className="mt-6 border-t border-slate-200 pt-5">
@@ -1205,13 +1190,6 @@ function isCompositionSnapshot(value: unknown): value is ProcessCompositionSnaps
   return Array.isArray(snapshot.participants) && Array.isArray(snapshot.invites) &&
     Array.isArray(snapshot.tasks) && Array.isArray(snapshot.laboratories) &&
     Boolean(snapshot.capabilities) && typeof snapshot.capabilities === "object";
-}
-
-function isTriageTimeline(value: unknown, processId: string): value is TriageTimeline {
-  return isRecord(value) && value.process_id === processId && typeof value.code === "string" &&
-    Array.isArray(value.events) && value.events.every((event) => isRecord(event) &&
-      typeof event.id === "string" && typeof event.event_type === "string" &&
-      typeof event.occurred_at === "string");
 }
 
 function getApiMessage(value: unknown, fallback: string, t: TFunction) {

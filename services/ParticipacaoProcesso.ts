@@ -368,6 +368,10 @@ async function listParticipants(accessToken: string, processId: string): Promise
   return listPages(accessToken, `/processes/${processId}/participants`, normalizeParticipant);
 }
 
+export async function listProcessParticipants(accessToken: string, processId: string): Promise<ServiceResult<ProcessParticipant[]>> {
+  return listParticipants(accessToken, processId);
+}
+
 async function listParticipantInvites(accessToken: string, processId: string): Promise<ServiceResult<ProcessParticipantInvite[]>> {
   return listPages(accessToken, `/processes/${processId}/participants/invites`, normalizeInvite);
 }

@@ -11,6 +11,7 @@ import type {
   CreateProcessDraftInput,
   DirectReviewInput,
   DirectReviewResult,
+  DynamicFormValue,
   DynamicFormReview,
   SaveSubmissionDraftInput,
   SaveSubmissionDraftResult,
@@ -460,11 +461,13 @@ export async function getSubmissionReviewHistory(
 export async function getSubmissionForm(
   accessToken: string,
   processId: string,
+  activityKey = INITIAL_SUBMISSION_ACTIVITY_KEY,
+  runNumber?: number,
 ): Promise<ServiceResult<SubmissionForm>> {
   const [error, response] = await tryit(() =>
     http.get<unknown>(
-      `/processes/${processId}/activities/${INITIAL_SUBMISSION_ACTIVITY_KEY}/form`,
-      { headers: { Cookie: `access_token=${accessToken}` } },
+      `/processes/${encodeURIComponent(processId)}/activities/${encodeURIComponent(activityKey)}/form`,
+      { headers: { Cookie: `access_token=${accessToken}` }, params: runNumber ? { run_number: runNumber } : undefined },
     ),
   )();
 
@@ -477,6 +480,29 @@ export async function getSubmissionForm(
   }
 
   return { ok: true, data: response.data };
+}
+
+export async function getProcessActivityForm(accessToken: string, processId: string, activityKey: string, runNumber: number): Promise<ServiceResult<SubmissionForm>> {
+  return getSubmissionForm(accessToken, processId, activityKey, runNumber);
+}
+
+export async function saveProcessActivityForm(accessToken: string, processId: string, activityKey: string, values: Record<string, DynamicFormValue>): Promise<ServiceResult<{ saved: true }>> {
+  const [error] = await tryit(() => http.put<unknown>(
+    `/processes/${encodeURIComponent(processId)}/activities/${encodeURIComponent(activityKey)}/form`,
+    { values },
+    { headers: { Cookie: `access_token=${accessToken}`, Origin: getApiOrigin() } },
+  ))();
+  return error ? { ok: false, status: getStatus(error) } : { ok: true, data: { saved: true } };
+}
+
+export async function submitProcessActivityForm(accessToken: string, processId: string, activityKey: string, values: Record<string, DynamicFormValue>): Promise<ServiceResult<SubmitSubmissionResult>> {
+  const [error, response] = await tryit(() => http.post<unknown>(
+    `/processes/${encodeURIComponent(processId)}/activities/${encodeURIComponent(activityKey)}/form`,
+    { values },
+    { headers: { Cookie: `access_token=${accessToken}`, Origin: getApiOrigin() } },
+  ))();
+  if (error) return { ok: false, status: getStatus(error) };
+  return isSubmitResult(response.data) ? { ok: true, data: response.data } : { ok: false };
 }
 
 export async function saveSubmissionDraft(
@@ -617,11 +643,12 @@ export async function uploadSubmissionAttachment(
   processId: string,
   fieldKey: string,
   file: File,
+  activityKey = INITIAL_SUBMISSION_ACTIVITY_KEY,
 ): Promise<ServiceResult<SubmissionAttachmentUploadResult>> {
   const body = new FormData();
   body.append("file", file, file.name);
   const [error, response] = await tryit(() =>
-    http.post<unknown>(attachmentPath(processId, fieldKey), body, {
+    http.post<unknown>(attachmentPath(processId, fieldKey, activityKey), body, {
       headers: { Cookie: `access_token=${accessToken}`, Origin: getApiOrigin() },
     }),
   )();
@@ -635,9 +662,10 @@ export async function removeSubmissionAttachment(
   accessToken: string,
   processId: string,
   fieldKey: string,
+  activityKey = INITIAL_SUBMISSION_ACTIVITY_KEY,
 ): Promise<ServiceResult<SubmissionAttachmentRemovedResult>> {
   const [error, response] = await tryit(() =>
-    http.delete<unknown>(attachmentPath(processId, fieldKey), {
+    http.delete<unknown>(attachmentPath(processId, fieldKey, activityKey), {
       headers: { Cookie: `access_token=${accessToken}`, Origin: getApiOrigin() },
     }),
   )();
@@ -651,9 +679,10 @@ export async function downloadSubmissionAttachment(
   accessToken: string,
   processId: string,
   fieldKey: string,
+  activityKey = INITIAL_SUBMISSION_ACTIVITY_KEY,
 ): Promise<ServiceResult<SubmissionAttachmentDownload>> {
   const [error, response] = await tryit(() =>
-    http.get<ArrayBuffer>(attachmentPath(processId, fieldKey), {
+    http.get<ArrayBuffer>(attachmentPath(processId, fieldKey, activityKey), {
       headers: { Cookie: `access_token=${accessToken}` },
       responseType: "arraybuffer",
     }),
@@ -902,8 +931,8 @@ function isAttachment(value: unknown) {
   return isRecord(value) && typeof value.artifact_id === "string" && typeof value.filename === "string" && typeof value.size === "number" && typeof value.extension === "string" && typeof value.checksum_sha256 === "string" && typeof value.uploaded_at === "string";
 }
 
-function attachmentPath(processId: string, fieldKey: string) {
-  return `/processes/${processId}/activities/${INITIAL_SUBMISSION_ACTIVITY_KEY}/form/fields/${encodeURIComponent(fieldKey)}/attachment`;
+function attachmentPath(processId: string, fieldKey: string, activityKey = INITIAL_SUBMISSION_ACTIVITY_KEY) {
+  return `/processes/${encodeURIComponent(processId)}/activities/${encodeURIComponent(activityKey)}/form/fields/${encodeURIComponent(fieldKey)}/attachment`;
 }
 
 function isTemplate(value: unknown): value is SubmissionTemplate {
@@ -958,6 +987,7 @@ function isSubmissionForm(value: unknown): value is SubmissionForm {
     value.fields.every(isDynamicFormField) &&
     isRecord(value.values) &&
     isRecord(value.reviews) &&
+    (value.previous_reviews === undefined || isRecord(value.previous_reviews)) &&
     (value.correction_baseline_values === undefined ||
       isRecord(value.correction_baseline_values)) &&
     (value.correction_completed_field_keys === undefined ||

@@ -11,6 +11,7 @@ Depois que uma submissão é aprovada pela BraCVAM, a equipe precisa iniciar a c
 - Permitir convidar por e-mail uma pessoa ainda não localizada na plataforma, solicitando ao backend o envio do convite e exibindo a designação como pendente até que o convite seja aceito e exista uma conta vinculada.
 - Permitir que a BraCVAM gere um convite por link, copie a URL interna e a compartilhe com uma pessoa autenticada, com conta ainda desconectada ou sem conta; login e cadastro devem preservar o destino até o aceite explícito.
 - Permitir definir o patrocinador por seleção de uma conta existente ou por convite, usando o papel local `sponsor`.
+- Oferecer **Concluir designação** em todo modal de cargo da BraCVAM, após existir participante ativo e não haver convite pendente, mantendo a decisão de conclusão na API.
 - Exibir separadamente participantes ativos, convites pendentes e a situação de entrega do convite, sem inferir localmente se um e-mail já possui conta.
 - Permitir abrir um modal de participante com somente as informações efetivamente publicadas pela API, inicialmente nome, data de entrada no processo e cargo. Foto ou qualquer outro dado ausente não será simulado.
 - Documentar a continuidade operacional depois da composição inicial: seleção de amostras, designações de laboratório e estatístico, colaboradores/observadores e especialistas ad hoc; execução local por cargo; homologação após conclusão das atividades da fase 2; recebimento por laboratório e tratamento de não conformidades.

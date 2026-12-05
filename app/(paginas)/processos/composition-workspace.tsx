@@ -25,29 +25,20 @@ import type {
   ProcessParticipantAssignmentInput,
   ProcessCompositionUserOption,
 } from "@/types/ParticipacaoProcesso";
+import { PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY, canMaintainCompletedProcessRole, isProcessAssignmentStageComplete } from "@/types/ParticipacaoProcesso";
 import type { ApiRecord } from "@/types/Servico";
 import type { UserList } from "@/types/Usuario";
+import { countProcessActivities } from "@/types/ProcessTracking";
+import type { ProcessProgress } from "@/types/ProcessTracking";
 
-const ASSIGNMENT_ROLE_BY_TASK = {
-  assign_group_manager: "group_manager",
-  assign_sponsor: "sponsor",
-  assign_sample_selection_group: "sample_selection_group",
-  assign_lead_laboratory: "lead_laboratory",
-  assign_participating_laboratory: "participating_laboratory",
-  assign_statistician: "statistician",
-  assign_collaborator: "collaborator",
-  assign_adhoc_evaluator: "adhoc_evaluator",
-} as const satisfies Partial<Record<string, ProcessParticipantRole>>;
-
-export function CompositionWorkspace({ processId, view = "composition" }: ProcessCompositionWorkspaceProps) {
+export function CompositionWorkspace({ processId, view = "composition", initialActivityKey, onStageClose }: ProcessCompositionWorkspaceProps) {
   const { i18n, t } = useTranslation();
   const [indexState, setIndexState] = useState<ProcessCompositionIndexState>({ kind: "loading" });
   const [compositionState, setCompositionState] = useState<ProcessCompositionState>({ kind: "loading" });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState<ProcessParticipant | null>(null);
   const [activeCompositionTab, setActiveCompositionTab] = useState("");
-  const [isStageModalOpen, setIsStageModalOpen] = useState(false);
-  const [confirmedAssignmentRoles, setConfirmedAssignmentRoles] = useState<ProcessParticipantRole[]>([]);
+  const [isStageModalOpen, setIsStageModalOpen] = useState(Boolean(initialActivityKey));
   const isSubmittingRef = useRef(false);
   const participantTriggerRef = useRef<HTMLElement | null>(null);
 
@@ -59,6 +50,11 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
   function closeParticipant() {
     setSelectedParticipant(null);
     window.setTimeout(() => participantTriggerRef.current?.focus(), 0);
+  }
+
+  function closeStage() {
+    setIsStageModalOpen(false);
+    if (initialActivityKey) onStageClose?.();
   }
 
   const refresh = useCallback(async (preserve = false) => {
@@ -170,7 +166,11 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
     try {
       const response = await fetch(`/api/processes/${processId}/participants`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
       const payload = await response.json().catch(() => null) as unknown;
-      if (!response.ok) { toast.error(getLocalizedApiError(payload, t("participantComposition.errors.assign"), t)); return false; }
+      if (!response.ok) {
+        if (response.status === 409) await refresh(true);
+        toast.error(getLocalizedApiError(payload, t("participantComposition.errors.assign"), t));
+        return false;
+      }
       const reconciled = await refresh(true);
       toast.success(t("participantComposition.success.assigned"));
       if (!reconciled) toast.error(t("participantComposition.errors.reconciliation"));
@@ -211,7 +211,6 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
       const payload = await response.json().catch(() => null) as unknown;
       if (!response.ok) { toast.error(getLocalizedApiError(payload, t("participantComposition.errors.action"), t)); return; }
       await refresh(true);
-      setConfirmedAssignmentRoles((current) => current.includes(role) ? current : [...current, role]);
       toast.success(t("participantComposition.success.roleCompleted"));
     } catch { toast.error(t("participantComposition.errors.connection")); }
     finally { isSubmittingRef.current = false; setIsSubmitting(false); }
@@ -239,43 +238,48 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
   const canAssignSponsor = snapshot.capabilities.canAssignSponsor;
   const canAssignGroupManager = snapshot.capabilities.canAssignGroupManager;
   const stageTasks = snapshot.tasks.filter((task) =>
-    (task.activity_key in ASSIGNMENT_ROLE_BY_TASK && task.activity_key !== "assign_lead_laboratory") ||
+    (task.activity_key in PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY && (task.activity_key !== "assign_lead_laboratory" || initialActivityKey === task.activity_key)) ||
     (task.phase.order >= 2 && !task.activity_key.startsWith("assign_")),
   );
+  if (initialActivityKey && !stageTasks.some((task) => task.activity_key === initialActivityKey)) {
+    return <CompositionError message={t("participantComposition.errors.load")} onRetry={() => void refresh()} />;
+  }
   const selectedStageId = stageTasks.some((task) => task.id === activeCompositionTab)
     ? activeCompositionTab
-    : stageTasks.find((task) => task.activity_key === "assign_group_manager")?.id ?? stageTasks[0]?.id ?? "";
+    : stageTasks.find((task) => task.activity_key === initialActivityKey)?.id
+      ?? stageTasks.find((task) => task.activity_key === "assign_group_manager")?.id
+      ?? stageTasks[0]?.id ?? "";
 
   return (
     <div className="grid gap-6 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {!initialActivityKey && <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-wide text-teal-700">{snapshot.process.code}</p>
           <h2 className="mt-1 text-xl font-bold text-slate-900">{snapshot.process.title}</h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Link className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-500" href="/processos/composicao">{t("participantComposition.actions.backToList")}</Link>
+          <Link className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-500" href="/processos/acompanhamento">{t("participantComposition.actions.backToList")}</Link>
           <button aria-label={t("participantComposition.actions.refresh")} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-60" disabled={compositionState.isRefreshing} onClick={() => void refresh(true)} type="button">
             {compositionState.isRefreshing ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="size-4" />}
             {t("participantComposition.actions.refresh")}
           </button>
         </div>
-      </div>
+      </div>}
 
       {compositionState.isStale && <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">{t("participantComposition.errors.stale")}</p>}
 
-      <section aria-label={t("participantComposition.timeline.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {!initialActivityKey && <section aria-label={t("participantComposition.timeline.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {stageTasks.map((task) => {
-            const role = ASSIGNMENT_ROLE_BY_TASK[task.activity_key as keyof typeof ASSIGNMENT_ROLE_BY_TASK];
+            const role = PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY[task.activity_key as keyof typeof PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY];
             const hasPendingInvites = role ? snapshot.invites.some((invite) => isInviteAwaitingAssignment(invite, snapshot.participants, role)) : false;
+            const hasPendingAcceptance = role ? snapshot.invites.some((invite) => invite.role_key === role && invite.status === "pending" && !invite.expired) : false;
             const hasActiveParticipants = role ? snapshot.participants.some((participant) => participant.role_key === role && participant.active) : false;
             const done = role
-              ? role === "group_manager"
-                ? confirmedAssignmentRoles.includes(role)
-                : task.status === "COMPLETED" && hasActiveParticipants && !hasPendingInvites
+              ? isProcessAssignmentStageComplete(role, task.status, hasActiveParticipants, hasPendingInvites)
               : task.status === "COMPLETED";
             const current = task.can_act && task.status === "READY";
             const hasAssignment = hasActiveParticipants || hasPendingInvites;
+            const assignmentPending = Boolean(role && task.status === "COMPLETED" && !hasActiveParticipants && !hasPendingAcceptance);
             const label = role
               ? t(`participantComposition.roles.${role}.title`)
               : task.activity_key === "sample_definition"
@@ -291,12 +295,13 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
                   ? t("participantComposition.operationalTasks.statisticalPlanDescription")
                   : "";
             const status = done ? "participantComposition.timeline.done"
-              : !hasAssignment ? "participantComposition.timeline.toDefine"
+              : assignmentPending ? "participantComposition.timeline.assignmentPending"
+                : !hasAssignment ? "participantComposition.timeline.toDefine"
                 : hasPendingInvites ? "participantComposition.timeline.pendingInvites"
                   : current ? "participantComposition.timeline.current" : "participantComposition.timeline.waiting";
             return <button
               aria-label={t("participantComposition.timeline.openStage", { stage: label, status: t(status) })}
-              className={`rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${done ? "border-emerald-300 bg-emerald-50/60" : current || hasPendingInvites ? "border-teal-300 bg-white" : "border-slate-200 bg-white"}`}
+              className={`rounded-2xl border p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${done ? "border-emerald-300 bg-emerald-50/60" : assignmentPending ? "border-amber-300 bg-amber-50/60" : current || hasPendingInvites ? "border-teal-300 bg-white" : "border-slate-200 bg-white"}`}
               id={`composition-card-${task.id}`}
               key={`${task.id}-${task.activity_run_number}`}
               onClick={() => { setActiveCompositionTab(task.id); setIsStageModalOpen(true); }}
@@ -304,38 +309,41 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
             >
               <span className="block text-lg font-bold text-slate-900">{label}</span>
               {description && <span className="mt-2 block text-sm leading-5 text-slate-600">{description}</span>}
-              <span className={`mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${done ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : !hasAssignment ? "bg-slate-100 text-slate-700" : hasPendingInvites ? "bg-amber-100 text-amber-950 ring-1 ring-amber-300" : current ? "bg-teal-100 text-teal-900" : "bg-slate-100 text-slate-700"}`}>{t(status)}</span>
+              <span className={`mt-3 inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${done ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : assignmentPending || hasPendingInvites ? "bg-amber-100 text-amber-950 ring-1 ring-amber-300" : !hasAssignment ? "bg-slate-100 text-slate-700" : current ? "bg-teal-100 text-teal-900" : "bg-slate-100 text-slate-700"}`}>{t(status)}</span>
             </button>;
           })}
-      </section>
+      </section>}
       {isStageModalOpen && stageTasks.filter((task) => task.id === selectedStageId).map((task) => {
-            const role = ASSIGNMENT_ROLE_BY_TASK[task.activity_key as keyof typeof ASSIGNMENT_ROLE_BY_TASK];
+            const role = PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY[task.activity_key as keyof typeof PROCESS_ASSIGNMENT_ROLE_BY_ACTIVITY];
             const hasPendingInvites = role ? snapshot.invites.some((invite) => isInviteAwaitingAssignment(invite, snapshot.participants, role)) : false;
+            const hasPendingAcceptance = role ? snapshot.invites.some((invite) => invite.role_key === role && invite.status === "pending" && !invite.expired) : false;
+            const hasActiveParticipants = role ? snapshot.participants.some((participant) => participant.role_key === role && participant.active) : false;
             const done = role
-              ? role === "group_manager"
-                ? confirmedAssignmentRoles.includes(role)
-                : task.status === "COMPLETED" && snapshot.participants.some((participant) => participant.role_key === role && participant.active) && !hasPendingInvites
+              ? isProcessAssignmentStageComplete(role, task.status, hasActiveParticipants, hasPendingInvites)
               : task.status === "COMPLETED";
             const roleCanAssign = role === "sponsor" ? canAssignSponsor
               : role === "group_manager" ? canAssignGroupManager
                 : Boolean(snapshot.capabilities.canManageParticipants || snapshot.capabilities.canAssignLaboratories);
-            const canMaintainCompletedRole = task.status === "COMPLETED" && snapshot.capabilities.canCompleteRoles === true;
+            const canMaintainCompletedRole = role ? canMaintainCompletedProcessRole(
+              role,
+              task.status,
+              snapshot.capabilities.canCompleteRoles === true,
+              snapshot.capabilities.canAssignGroupManager,
+            ) : false;
             const canEditRole = Boolean(task.status === "READY" && task.can_act && roleCanAssign) || canMaintainCompletedRole;
-            return <div className="fixed inset-0 z-40 grid place-items-center overflow-hidden bg-slate-950/50 p-4" key={`modal-${task.id}`} onMouseDown={(event) => { if (event.target === event.currentTarget) setIsStageModalOpen(false); }}>
+            const modalStatus = done ? "done" : role && task.status === "COMPLETED" && !hasActiveParticipants && !hasPendingAcceptance ? "assignmentPending" : hasPendingInvites ? "pendingInvites" : task.status === "CANCELLED" ? "cancelled" : task.can_act ? "current" : "waiting";
+            return <div className="fixed inset-0 z-40 grid place-items-center overflow-hidden bg-slate-950/50 p-4" key={`modal-${task.id}`} onMouseDown={(event) => { if (event.target === event.currentTarget) closeStage(); }}>
             <section
               aria-labelledby={`composition-modal-title-${task.id}`}
               aria-modal="true"
-              className="grid h-auto max-h-[calc(100dvh-1rem)] w-[95vw] max-w-none grid-rows-[auto_minmax(0,1fr)] gap-5 overflow-visible rounded-2xl bg-slate-50 p-5 text-base shadow-xl sm:w-[85vw] sm:gap-6 sm:p-7 lg:w-[85vw] lg:p-8"
+              className="grid max-h-[calc(100dvh-2rem)] w-full max-w-7xl grid-rows-[auto_minmax(0,1fr)_auto] gap-5 overflow-hidden rounded-2xl bg-slate-50 p-5 text-base shadow-xl sm:w-[90vw] sm:gap-6 sm:p-7 lg:p-8"
               role="dialog"
-              onKeyDown={(event) => { if (event.key === "Escape") setIsStageModalOpen(false); }}
+              onKeyDown={(event) => { if (event.key === "Escape") closeStage(); }}
             >
-              <header className="flex items-center justify-between gap-4"><h2 className="text-2xl font-bold text-slate-900 sm:text-3xl" id={`composition-modal-title-${task.id}`}>{role ? t(`participantComposition.roles.${role}.title`) : task.title}</h2><button autoFocus aria-label={t("common.close")} className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" onClick={() => setIsStageModalOpen(false)} type="button">{t("common.close")}</button></header>
-              <div className="grid min-h-0 content-start gap-3 overflow-visible lg:grid-rows-[auto_minmax(0,1fr)]">
+              <header className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0 flex-1"><h2 className="break-words text-2xl font-bold text-slate-900 sm:text-3xl" id={`composition-modal-title-${task.id}`}><span className="block">{role ? t(`participantComposition.roles.${role}.title`) : task.title}</span><span className="mt-2 block break-words text-sm font-semibold leading-5 text-slate-600 sm:text-base"><span className="font-mono text-xs font-bold text-teal-800">{snapshot.process.code}</span> · {snapshot.process.title}</span></h2>{role && <span className={`mt-3 inline-flex rounded-full px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide ring-1 ${done ? "bg-emerald-100 text-emerald-950 ring-emerald-300" : hasPendingInvites || modalStatus === "assignmentPending" ? "bg-amber-100 text-amber-950 ring-amber-300" : task.status === "CANCELLED" ? "bg-slate-100 text-slate-700 ring-slate-300" : task.can_act ? "bg-teal-100 text-teal-950 ring-teal-300" : "bg-slate-100 text-slate-700 ring-slate-300"}`}>{t(`participantComposition.timeline.${modalStatus}`)}</span>}</div><button autoFocus aria-label={t("common.close")} className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" onClick={closeStage} type="button">{t("common.close")}</button></header>
+              <div className="grid min-h-0 min-w-0 content-start gap-3 overflow-x-hidden overflow-y-auto overscroll-contain pr-1">
               {role ? (
                 <>
-                  <p className={`w-fit rounded-full px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide ring-1 ${done ? "bg-emerald-100 text-emerald-950 ring-emerald-300" : hasPendingInvites ? "bg-amber-100 text-amber-950 ring-amber-300" : task.status === "CANCELLED" ? "bg-slate-100 text-slate-700 ring-slate-300" : task.can_act ? "bg-teal-100 text-teal-950 ring-teal-300" : "bg-slate-100 text-slate-700 ring-slate-300"}`}>
-                    {t(`participantComposition.timeline.${done ? "done" : hasPendingInvites ? "pendingInvites" : task.status === "CANCELLED" ? "cancelled" : task.can_act ? "current" : "waiting"}`)}
-                  </p>
                   <CompositionRoleCard
                     description={t(`participantComposition.roles.${role}.description`)}
                     invites={snapshot.invites}
@@ -344,12 +352,10 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
                     participants={snapshot.participants}
                     role={role}
                     showForm={canEditRole}
-                    canCompleteRole={Boolean(role === "group_manager" ? task.status !== "CANCELLED" && roleCanAssign && !confirmedAssignmentRoles.includes(role) : task.status === "READY" && task.can_act)}
                     title={t(`participantComposition.roles.${role}.title`)}
                     busy={isSubmitting}
                     onAssign={assignExisting}
                     onParticipantAction={participantAction}
-                    onCompleteRole={completeRole}
                     canManage={Boolean(roleCanAssign || snapshot.capabilities.canManageParticipants || snapshot.capabilities.canAssignLaboratories)}
                     onViewParticipant={openParticipant}
                   />
@@ -362,6 +368,7 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
                 </div>
               )}
               </div>
+              {role && snapshot.capabilities.canCompleteRoles && task.status !== "CANCELLED" && <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><p className="text-sm text-slate-600">{t("participantComposition.roles.completeAfterAssignment")}</p><button type="button" disabled={isSubmitting || !hasActiveParticipants || hasPendingInvites} onClick={() => void completeRole(role)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><Check aria-hidden="true" className="size-4" />{t("participantComposition.actions.completeGroupDefinition")}</button></footer>}
             </section></div>;
           })}
 
@@ -375,14 +382,14 @@ export function CompositionWorkspace({ processId, view = "composition" }: Proces
   );
 }
 
-function CompositionRoleCard({ title, description, role, participants, invites, laboratories, showForm, canCompleteRole, busy, onSubmit, onAssign, canManage, onParticipantAction, onCompleteRole, onViewParticipant }: ProcessCompositionRoleCardProps) {
+function CompositionRoleCard({ title, description, role, participants, invites, laboratories, showForm, busy, onSubmit, onAssign, canManage, onParticipantAction, onViewParticipant }: ProcessCompositionRoleCardProps) {
   const { t } = useTranslation();
   const hasPendingInvite = invites.some((invite) => isInviteAwaitingAssignment(invite, participants, role));
   const hasActiveParticipant = participants.some((participant) => participant.role_key === role && participant.active);
   const canAddAnother = role !== "sponsor" || (!hasActiveParticipant && !hasPendingInvite);
   return (
-      <section aria-labelledby={`composition-${role}-title`} className="grid min-h-0 content-start gap-4 overflow-visible rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:grid-cols-2 lg:gap-6">
-        <header className="grid content-start gap-1 lg:col-span-2 lg:max-w-[48%]">
+      <section aria-labelledby={`composition-${role}-title`} className="grid min-h-0 min-w-0 content-start gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
+        <header className="grid content-start gap-1 lg:col-span-2">
           <h3 className="text-lg font-bold text-slate-900" id={`composition-${role}-title`}>{title}</h3>
           <p className="text-base leading-7 text-slate-600">{description}</p>
         </header>
@@ -391,9 +398,8 @@ function CompositionRoleCard({ title, description, role, participants, invites, 
           {role === "group_manager" && <h4 className="text-base font-bold text-slate-900">{t("participantComposition.groupMembers")}</h4>}
           {role === "group_manager" && showForm && <p className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-base leading-6 text-sky-950" role="status">{t("participantComposition.roles.addMembersBeforeComplete")}</p>}
           <div className="min-h-0 lg:flex-1 lg:overflow-y-auto"><ProcessCompositionParticipantList invites={invites} participants={participants} role={role} canManage={canManage} busy={busy} onAction={onParticipantAction} onViewParticipant={onViewParticipant} /></div>
-          {canManage && canCompleteRole && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3"><p className="text-sm font-medium text-teal-950">{role === "group_manager" ? t("participantComposition.roles.completeWhenReady") : t("participantComposition.actions.completeRole")}</p><button type="button" disabled={busy || !hasActiveParticipant || hasPendingInvite} onClick={() => void onCompleteRole(role)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><Check aria-hidden="true" className="size-4" />{role === "group_manager" ? t("participantComposition.actions.completeGroupDefinition") : t("participantComposition.actions.completeRole")}</button></div>}
         </div>
-        <div className="relative z-50 grid content-start gap-3 overflow-visible lg:-mt-24 lg:min-h-0">
+        <div className="relative grid min-w-0 content-start gap-3">
           {showForm && canAddAnother ? <ProcessCompositionInviteForm busy={busy} invites={invites} laboratories={laboratories} onSubmit={onSubmit} onAssign={onAssign} role={role} /> : hasPendingInvite ? <p className="text-sm font-medium text-amber-900" role="status">{t("participantComposition.roles.waitingAcceptance")}</p> : role === "sponsor" && hasActiveParticipant ? <p className="text-sm text-slate-600" role="status">{t("participantComposition.roles.singleSponsor")}</p> : null}
         </div>
     </section>
@@ -422,7 +428,7 @@ function ProcessCompositionInviteForm({ role, laboratories, invites, busy, onSub
   const [isUserResultsOpen, setIsUserResultsOpen] = useState(true);
   const [isSearchingUsers, setIsSearchingUsers] = useState(false);
   const [userSearchFailed, setUserSearchFailed] = useState(false);
-  const [assignmentMode, setAssignmentMode] = useState<"invite" | "link" | "assign">("assign");
+  const [assignmentMode, setAssignmentMode] = useState<"invite" | "link" | "assign">(role === "participating_laboratory" ? "invite" : "assign");
   const [laboratoryId, setLaboratoryId] = useState("");
   const normalizedEmail = email.trim();
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) && normalizedEmail.length <= 254;
@@ -504,12 +510,12 @@ function ProcessCompositionInviteForm({ role, laboratories, invites, busy, onSub
 
   return (
     <form className="grid w-full min-w-0 gap-4 rounded-xl bg-slate-50 p-4 sm:p-5" onSubmit={(event) => void submit(event)}>
-      <div className={`grid min-w-0 gap-4 ${needsLaboratory ? "md:grid-cols-2" : ""}`}>
-          <label className="grid gap-2 text-base font-semibold text-slate-800" htmlFor={`composition-${role}-mode`}>{t("participantComposition.fields.assignmentMode")}
-          <select id={`composition-${role}-mode`} value={assignmentMode} onChange={(event) => { setAssignmentMode(event.target.value as "invite" | "link" | "assign"); setUserSearch(""); setUsers([]); setIsSearchingUsers(false); setUserSearchFailed(false); setUserId(""); setIsUserResultsOpen(true); }} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 font-normal focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"><option value="invite">{t("participantComposition.actions.inviteByEmail")}</option><option value="link">{t("participantComposition.actions.inviteByLink")}</option><option value="assign">{t("participantComposition.actions.assignExisting")}</option></select>
+      <div className={`grid min-w-0 gap-4 ${needsLaboratory ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
+          <label className="grid min-w-0 gap-2 text-base font-semibold text-slate-800" htmlFor={`composition-${role}-mode`}>{t("participantComposition.fields.assignmentMode")}
+          <select id={`composition-${role}-mode`} value={assignmentMode} onChange={(event) => { setAssignmentMode(event.target.value as "invite" | "link" | "assign"); setUserSearch(""); setUsers([]); setIsSearchingUsers(false); setUserSearchFailed(false); setUserId(""); setIsUserResultsOpen(true); }} className="min-h-10 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"><option value="invite">{t("participantComposition.actions.inviteByEmail")}</option><option value="link">{t("participantComposition.actions.inviteByLink")}</option>{role !== "participating_laboratory" && <option value="assign">{t("participantComposition.actions.assignExisting")}</option>}</select>
         </label>
-        {needsLaboratory && <label className="grid gap-1.5 text-sm font-semibold text-slate-800" htmlFor={`composition-${role}-laboratory`}>{t("participantComposition.fields.laboratory")}
-          <select className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-normal focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:bg-slate-100" disabled={busy || laboratories.length === 0} id={`composition-${role}-laboratory`} onChange={(event) => setLaboratoryId(event.target.value)} required value={laboratoryId}>
+        {needsLaboratory && <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-800" htmlFor={`composition-${role}-laboratory`}>{t("participantComposition.fields.laboratory")}
+          <select className="min-h-11 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:bg-slate-100" disabled={busy || laboratories.length === 0} id={`composition-${role}-laboratory`} onChange={(event) => setLaboratoryId(event.target.value)} required value={laboratoryId}>
             <option value="">{t("participantComposition.fields.selectLaboratory")}</option>
             {laboratories.map((laboratory) => <option key={laboratory.id} value={laboratory.id}>{laboratory.institution.name} · {laboratory.name}</option>)}
           </select>
@@ -521,7 +527,7 @@ function ProcessCompositionInviteForm({ role, laboratories, invites, busy, onSub
         <label className="grid gap-2 text-base font-semibold text-slate-800" htmlFor={`composition-${role}-user-search`}>{t("participantComposition.fields.searchUser")}
             <input id={`composition-${role}-user-search`} value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setUserId(""); setUsers([]); setIsSearchingUsers(false); setUserSearchFailed(false); setIsUserResultsOpen(event.target.value.trim().length >= 2); }} disabled={busy} className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20" autoComplete="off" aria-controls={`composition-${role}-user-results`} />
           </label>
-          {userSearch.trim().length >= 2 && isUserResultsOpen && <div className="absolute inset-x-0 top-full z-[100] mt-1 max-h-80 overscroll-contain overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl" id={`composition-${role}-user-results`}>
+          {userSearch.trim().length >= 2 && isUserResultsOpen && <div className="mt-1 max-h-80 overscroll-contain overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm" id={`composition-${role}-user-results`}>
           {isSearchingUsers && <p className="px-3 py-4 text-center text-sm text-slate-500" role="status">{t("participantComposition.fields.searchingUsers")}</p>}
           {userSearchFailed && <p className="px-3 py-4 text-center text-sm text-rose-700" role="status">{t("participantComposition.fields.userSearchFailed")}</p>}
           {!isSearchingUsers && !userSearchFailed && users.length === 0 && <p className="px-3 py-4 text-center text-sm text-slate-600" role="status">{t("participantComposition.fields.noUsersFound")}</p>}
@@ -554,13 +560,31 @@ function ProcessCompositionInviteForm({ role, laboratories, invites, busy, onSub
 
 function CompositionProcessCard({ item, locale, view }: CompositionProcessCardProps) {
   const { t } = useTranslation();
+  const [progress, setProgress] = useState<ProcessProgress | null>(null);
+  useEffect(() => {
+    if (view !== "group") return;
+    const controller = new AbortController();
+    fetch(`/api/processes/${encodeURIComponent(item.process.id)}/tracking`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() as Promise<unknown> : null)
+      .then((payload) => {
+        if (controller.signal.aborted || !isRecord(payload) || !isRecord(payload.progress) || !Array.isArray(payload.progress.phases)) return;
+        setProgress(payload.progress as ProcessProgress);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [item.process.id, view]);
+  const activityCount = progress ? countProcessActivities(progress) : null;
+  const percent = activityCount?.total ? Math.round((activityCount.completed / activityCount.total) * 100) : 0;
   const firstTask = item.actionableTasks[0];
   const nextStep = firstTask ? t("participantComposition.index.nextTask", { task: firstTask.title }) : t("participantComposition.index.noPendingTask");
   const formattedDate = item.process.started_at ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.process.started_at)) : t("dynamicForm.notProvided");
   return (
     <article className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="min-w-0 flex-1"><p className="font-mono text-xs font-bold uppercase tracking-wide text-teal-700">{item.process.code}</p><h2 className="mt-1 break-words text-lg font-bold text-slate-900">{item.process.title}</h2><p className="mt-2 text-sm text-slate-700"><span className="font-semibold">{t("participantComposition.index.proponent")}:</span> {item.proponent?.full_name || item.proponent?.username || t("participantComposition.index.proponentNotIdentified")}</p><p className="mt-1 text-xs text-slate-500">{t("participantComposition.index.startedAt", { date: formattedDate })}</p>{view === "group" ? <div className="mt-4"><p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">{t("participantComposition.index.groupMembers", { count: item.groupMembers.length })}</p>{item.groupMembers.length > 0 ? <ul className="mt-2 flex flex-wrap gap-2">{item.groupMembers.map((member) => <li className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900" key={member.id}><span className="grid size-6 place-items-center rounded-full bg-teal-700 text-[0.65rem] font-bold text-white">{(member.user.full_name || member.user.username).trim().charAt(0).toLocaleUpperCase()}</span>{member.user.full_name || member.user.username}</li>)}</ul> : <p className="mt-2 text-sm text-slate-600">{t("participantComposition.index.noGroupMembers")}</p>}</div> : <p className="mt-2 text-sm text-slate-600">{nextStep}</p>}</div>
-      <Link className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white outline-none hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2" href={view === "group" ? `/grupo/${item.process.id}` : `/processos/${item.process.id}/composicao`}>{t(view === "group" ? "participantComposition.actions.viewProcess" : "participantComposition.actions.open")}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+      <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
+        {view === "group" && activityCount && <div className="min-w-40 rounded-xl border border-teal-100 bg-teal-50/70 px-4 py-3 sm:text-right"><p className="text-[11px] font-bold uppercase tracking-wide text-teal-800">{t("processTracking.progress.activityProgress")}</p><p className="mt-1 text-xl font-bold text-slate-900">{new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(percent / 100)}</p><p className="text-xs text-slate-600">{t("processTracking.progress.count", activityCount)}</p><div aria-label={t("processTracking.progress.activityProgress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar"><div className="h-full rounded-full bg-teal-600" style={{ width: `${percent}%` }} /></div></div>}
+        <Link className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white outline-none hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2" href={view === "group" ? `/grupo/${item.process.id}` : `/processos/${item.process.id}/composicao`}>{t(view === "group" ? "participantComposition.actions.viewProcess" : "participantComposition.actions.open")}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+      </div>
     </article>
   );
 }

@@ -179,6 +179,7 @@ export type SubmissionForm = {
   fields: DynamicFormField[];
   values: Record<string, unknown>;
   reviews: Record<string, DynamicFormReview>;
+  previous_reviews?: Record<string, DynamicFormReview>;
   correction_baseline_values?: Record<string, unknown>;
   correction_completed_field_keys?: string[];
 };
@@ -226,6 +227,11 @@ export type SubmissionCatalogState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; templates: SubmissionTemplate[] };
+
+export type SubmissionCatalogProps = {
+  initialProcessId?: string;
+  initialActivityKey?: string;
+};
 
 export type SubmissionDraftsState =
   | { kind: "loading" }
@@ -330,6 +336,7 @@ export type DynamicFormFieldControlProps = {
   onChange: (value: SubmissionFieldInputValue) => void;
   onAttachmentChange?: (attachment: SubmissionAttachment | null) => void;
   processId?: string;
+  attachmentEndpoint?: string;
 };
 
 export type DynamicFormFieldValueProps = {
